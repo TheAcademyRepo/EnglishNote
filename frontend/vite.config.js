@@ -8,4 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss()
   ],
+
+  preview: {
+    allowedHosts: [
+      'vivacious-vibrancy-production-b15ca623.up.railway.app'
+    ]
+  }
 })
