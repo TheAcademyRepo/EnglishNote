@@ -14,7 +14,13 @@ from app.models import (
     Note,
     Category,
 )
+from rest_framework.exceptions import PermissionDenied
 
+from .models import AuditLog
+from .audit_serializers import AuditLogSerializer
+from .models import AuditLog
+
+from .serializers import AuditLogSerializer
 from publishing.models import ContentItem
 
 from engagement.models import (
@@ -477,3 +483,89 @@ class PlatformStatisticsView(APIView):
             },
 
         })
+
+# =========================================
+# ADMINISTRATIVE ACTIVITY LOGS
+# =========================================
+
+class AdminActivityLogView(generics.ListAPIView):
+
+    serializer_class = AuditLogSerializer
+
+    permission_classes = [
+        permissions.IsAuthenticated
+    ]
+
+    def get_queryset(self):
+
+        role = get_user_role(self.request.user)
+
+        if role not in [
+            UserRole.ADMINISTRATOR,
+            UserRole.SUPER_ADMINISTRATOR,
+        ]:
+
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied(
+                "You cannot access administrative activity logs."
+            )
+
+        queryset = AuditLog.objects.select_related(
+            "actor"
+        )
+
+        action = self.request.query_params.get("action")
+
+        if action:
+
+            queryset = queryset.filter(
+                action=action
+            )
+
+        return queryset
+
+# =========================================
+# ADMINISTRATIVE ACTIVITY LOGS
+# =========================================
+
+class AuditLogListView(generics.ListAPIView):
+
+    serializer_class = AuditLogSerializer
+
+    permission_classes = [
+        permissions.IsAuthenticated
+    ]
+
+    def get_queryset(self):
+
+        role = get_user_role(self.request.user)
+
+        if role not in [
+            UserRole.ADMINISTRATOR,
+            UserRole.SUPER_ADMINISTRATOR,
+        ]:
+
+            raise PermissionDenied(
+                "You cannot access administrative activity logs."
+            )
+
+        queryset = AuditLog.objects.select_related(
+            "actor"
+        )
+
+        action = self.request.query_params.get("action")
+
+        if action:
+            queryset = queryset.filter(
+                action=action
+            )
+
+        actor_id = self.request.query_params.get("actor")
+
+        if actor_id:
+            queryset = queryset.filter(
+                actor_id=actor_id
+            )
+
+        return queryset.order_by("-created_at")

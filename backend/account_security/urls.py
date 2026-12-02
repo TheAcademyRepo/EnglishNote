@@ -7,6 +7,7 @@ from .views import (
     LoginView,
     MeView,
     VerifyEmailView,
+    UpdateProfileView,
     ResendVerificationView,
     ForgotPasswordView,
     ResetPasswordView,
@@ -16,6 +17,9 @@ from .views import (
     AcceptRoleInvitationView,
     ManageUserRoleView,
     ManageUserAccountView,
+    AdminUserListView,
+    AdminInvitationListView,
+    RevokeRoleInvitationView,
 )
 
 
@@ -90,5 +94,23 @@ urlpatterns = [
         "users/<int:user_id>/account/",
         ManageUserAccountView.as_view()
     ),
+    path(
+        "users/",
+        AdminUserListView.as_view(),
+        name="admin-user-list"
+    ),
+    path("profile/", UpdateProfileView.as_view(), name="update-profile"),
+    path(
+    "invitations/",
+    AdminInvitationListView.as_view(),
+    name="admin-invitations",
+),
+
+path(
+    "invitations/<uuid:invitation_id>/revoke/",
+    RevokeRoleInvitationView.as_view(),
+    name="revoke-invitation",
+),
+
 
 ]

@@ -5,38 +5,139 @@ from django.contrib.auth.tokens import default_token_generator
 
 from django.contrib.auth.tokens import default_token_generator
 from rest_framework import serializers
-from .models import Post, Topic, Category, Comment, Note, Subject
-
+from .models import (
+    Post,
+    Topic,
+    Category,
+    Comment,
+    Note,
+    Subject,
+    NoteProgress,
+    NoteReadingHistory,
+    Dailypost,
+)
 User = get_user_model()
 
 
 
 
 
-class TopicSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Topic
-        fields =[
-          "id",
-          "name",
-          "slug",
-          "subject"
-          ]
 
+from django.utils.text import slugify
+from rest_framework import serializers
+
+from .models import Subject, Topic, Category
 
 
 class SubjectSerializer(serializers.ModelSerializer):
+
+    topics_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Subject
-        fields = "__all__"
+
+        fields = [
+            "id",
+            "title",
+            "slug",
+            "topics_count",
+        ]
+
+        read_only_fields = [
+            "id",
+            "slug",
+            "topics_count",
+        ]
+
+    def get_topics_count(self, obj):
+        return obj.topics.count()
+
+    def validate_title(self, value):
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Subject title cannot be empty."
+            )
+
+        return value
+
+
+class TopicSerializer(serializers.ModelSerializer):
+
+    subject_name = serializers.CharField(
+        source="subject.title",
+        read_only=True
+    )
+
+    class Meta:
+        model = Topic
+
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "subject",
+            "subject_name",
+        ]
+
+        read_only_fields = [
+            "id",
+            "slug",
+        ]
+
+    def validate_name(self, value):
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Topic name cannot be empty."
+            )
+
+        return value
+
 
 class CategorySerializer(serializers.ModelSerializer):
+
+    posts_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
-        fields = ["id", "name", "slug"]
+
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "posts_count",
+        ]
+
+        read_only_fields = [
+            "id",
+            "slug",
+            "posts_count",
+        ]
+
+    def get_posts_count(self, obj):
+        return obj.posts.count()
+
+    def validate_name(self, value):
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Category name cannot be empty."
+            )
+
+        return value
+
+
 
 
 class PostSerializer(serializers.ModelSerializer):
+
     category_id = serializers.IntegerField(
         source="category.id",
         read_only=True
@@ -52,16 +153,25 @@ class PostSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    author_username = serializers.CharField(
+        source="author.username",
+        read_only=True
+    )
+
     class Meta:
         model = Post
+
         fields = [
             "id",
             "title",
             "slug",
             "content",
+            "category",
             "category_id",
             "category_name",
             "category_slug",
+            "author",
+            "author_username",
             "created_at",
             "image",
             "views",
@@ -69,21 +179,54 @@ class PostSerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = [
+            "id",
+            "slug",
+            "author",
+            "author_username",
+            "created_at",
+            "views",
             "likes",
         ]
 
 
 class NoteSerializer(serializers.ModelSerializer):
-    
 
     topic_id = serializers.PrimaryKeyRelatedField(
-        queryset=Note.objects.all(),
-        source="note",
-        write_only=True
+        queryset=Topic.objects.all(),
+        source="topic",
+        write_only=True,
+        required=False
+    )
+
+    topic_name = serializers.CharField(
+        source="topic.name",
+        read_only=True
+    )
+
+    topic_slug = serializers.CharField(
+        source="topic.slug",
+        read_only=True
+    )
+
+    subject_name = serializers.CharField(
+        source="topic.subject.title",
+        read_only=True
+    )
+
+    subject_slug = serializers.CharField(
+        source="topic.subject.slug",
+        read_only=True
+    )
+
+    author_username = serializers.CharField(
+        source="author.username",
+        read_only=True
     )
 
     class Meta:
+
         model = Note
+
         fields = [
             "id",
             "title",
@@ -91,28 +234,191 @@ class NoteSerializer(serializers.ModelSerializer):
             "content",
             "topic",
             "topic_id",
-            "created_at",
+            "topic_name",
+            "topic_slug",
+            "subject_name",
+            "subject_slug",
+            "author",
+            "author_username",
             "image",
+            "order",
+            "created_at",
             "views",
             "likes",
         ]
-        
-class DailypostSerializer(serializers.ModelSerializer):
+
+        read_only_fields = [
+            "id",
+            "slug",
+            "author",
+            "author_username",
+            "created_at",
+            "views",
+            "likes",
+        ]
+
+    def validate_title(self, value):
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Lesson title cannot be empty."
+            )
+
+        return value
+
+    def validate_order(self, value):
+
+        if value < 0:
+            raise serializers.ValidationError(
+                "Lesson order cannot be negative."
+            )
+
+        return value
+
+
+
+class NoteProgressSerializer(serializers.ModelSerializer):
+
+    note_title = serializers.CharField(
+        source="note.title",
+        read_only=True
+    )
+
+    note_slug = serializers.CharField(
+        source="note.slug",
+        read_only=True
+    )
+
+    topic_name = serializers.CharField(
+        source="note.topic.name",
+        read_only=True
+    )
+
+    subject_name = serializers.CharField(
+        source="note.topic.subject.title",
+        read_only=True
+    )
+
     class Meta:
-        model = Note
+
+        model = NoteProgress
+
+        fields = [
+            "id",
+            "note",
+            "note_title",
+            "note_slug",
+            "topic_name",
+            "subject_name",
+            "progress_percent",
+            "last_position",
+            "completed",
+            "completed_at",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "note",
+            "note_title",
+            "note_slug",
+            "topic_name",
+            "subject_name",
+            "completed_at",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate_progress_percent(self, value):
+
+        if not 0 <= value <= 100:
+
+            raise serializers.ValidationError(
+                "Progress must be between 0 and 100."
+            )
+
+        return value
+
+
+class NoteReadingHistorySerializer(
+    serializers.ModelSerializer
+):
+
+    note_title = serializers.CharField(
+        source="note.title",
+        read_only=True
+    )
+
+    note_slug = serializers.CharField(
+        source="note.slug",
+        read_only=True
+    )
+
+    topic_name = serializers.CharField(
+        source="note.topic.name",
+        read_only=True
+    )
+
+    subject_name = serializers.CharField(
+        source="note.topic.subject.title",
+        read_only=True
+    )
+
+    class Meta:
+
+        model = NoteReadingHistory
+
+        fields = [
+            "id",
+            "note",
+            "note_title",
+            "note_slug",
+            "topic_name",
+            "subject_name",
+            "read_count",
+            "first_read_at",
+            "last_read_at",
+        ]
+
+        read_only_fields = fields
+
+
+
+class DailypostSerializer(serializers.ModelSerializer):
+
+    author_username = serializers.CharField(
+        source="author.username",
+        read_only=True
+    )
+
+    class Meta:
+        model = Dailypost
+
         fields = [
             "id",
             "title",
             "slug",
             "content",
+            "author",
+            "author_username",
             "created_at",
             "views",
             "likes",
-          ]
-          
-          
-          
-          
+            "image",
+        ]
+
+        read_only_fields = [
+            "id",
+            "slug",
+            "author",
+            "author_username",
+            "created_at",
+            "views",
+            "likes",
+        ]
 class CommentSerializer(serializers.ModelSerializer):
     replies = serializers.SerializerMethodField()
 
@@ -142,10 +448,10 @@ class CommentSerializer(serializers.ModelSerializer):
             replies,
             many=True
         ).data
-        
-        
-        
-        
+
+
+
+
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
         write_only=True,
@@ -182,8 +488,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
         return user
-        
-        
+
+
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
 
@@ -222,13 +528,13 @@ class ChangePasswordSerializer(serializers.Serializer):
         user.save()
 
         return user
-        
-        
+
+
 class ForgotPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
 
-        
+
 class ResetPasswordSerializer(serializers.Serializer):
     user_id = serializers.IntegerField()
     token = serializers.CharField()
@@ -277,8 +583,8 @@ class ResetPasswordSerializer(serializers.Serializer):
         user.save()
 
         return user
-        
-        
+
+
 class VerifyEmailSerializer(serializers.Serializer):
     user_id = serializers.IntegerField()
     token = serializers.CharField()
@@ -311,6 +617,6 @@ class VerifyEmailSerializer(serializers.Serializer):
         user.save(update_fields=["email_verified"])
 
         return user
-        
+
 class ResendVerificationSerializer(serializers.Serializer):
     email = serializers.EmailField()

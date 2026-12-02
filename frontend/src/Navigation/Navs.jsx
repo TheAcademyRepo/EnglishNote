@@ -1,36 +1,59 @@
-import { Home, LibraryBig } from "lucide-react";
+import { NavLink } from "react-router-dom";
 
-function Navs({ active, setActive }) {
-  return (
-    <div className="flex justify-between items-center py-6 px-10">
+import {
+    Home,
+    BookOpen,
+    Compass,
+} from "lucide-react";
 
-      {/* HOME */}
-      <button
-        onClick={() => setActive("home")}
-        className="relative w-[10rem] flex flex-col items-center gap-1"
-      >
-        <Home size={35} />
+export default function Navs() {
+    const links = [
+        {
+            name: "Home",
+            path: "/",
+            icon: Home,
+        },
+        {
+            name: "Explore",
+            path: "/explore",
+            icon: Compass,
+        },
+        {
+            name: "Learning",
+            path: "/explore",
+            icon: BookOpen,
+        },
+    ];
 
-        {active === "home" && (
-          <span className="absolute -bottom-2 h-[2px] w-[10rem] bg-black" />
-        )}
-      </button>
+    return (
+        <nav className="flex flex-wrap items-center justify-center gap-3 py-5">
 
+            {links.map((item) => {
+                const Icon = item.icon;
 
-      {/* NOTES */}
-      <button
-        onClick={() => setActive("notes")}
-        className="relative w-[10rem] flex flex-col items-center gap-1"
-      >
-        <LibraryBig size={35} />
+                return (
+                    <NavLink
+                        key={item.name}
+                        to={item.path}
+                        className={({ isActive }) =>
+                            `flex items-center gap-2 px-5 py-3 rounded-xl transition ${
+                                isActive
+                                    ? "bg-blue-900 text-white"
+                                    : "bg-blue-50 text-blue-900 hover:bg-blue-100"
+                            }`
+                        }
+                    >
 
-        {active === "notes" && (
-          <span className="absolute -bottom-2 h-[2px] w-[10rem] bg-black" />
-        )}
-      </button>
+                        <Icon size={20} />
 
-    </div>
-  );
+                        <span className="font-medium">
+                            {item.name}
+                        </span>
+
+                    </NavLink>
+                );
+            })}
+
+        </nav>
+    );
 }
-
-export default Navs;

@@ -1,9 +1,11 @@
 from django.urls import path
 
+
 from .views import (
     SearchContentView,
     TrendingContentView,
     DiscoveryFiltersView,
+    UnifiedDiscoveryView,
 )
 
 
@@ -26,5 +28,11 @@ urlpatterns = [
         DiscoveryFiltersView.as_view(),
         name="discovery-filters"
     ),
+
+    path(
+        "unified/",
+        UnifiedDiscoveryView.as_view(),
+        name="unified-content-discovery"
+   ),
 
 ]

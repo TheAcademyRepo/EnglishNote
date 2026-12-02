@@ -1,22 +1,43 @@
-import ContentList from "../../components/content/ContentList";
 import SearchBar from "../../components/content/SearchBar";
 
+import TrendingContent from "../../components/content/TrendingContent";
+
+import UnifiedContentExplorer from "../../components/content/UnifiedContentExplorer";
+
+
 export default function PublicContent() {
+
     return (
-        <main className="max-w-7xl mx-auto px-5 py-10">
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold mb-3">
-                    Explore Learning Resources
+
+        <main className="mx-auto max-w-7xl px-5 py-10">
+
+            <header className="mb-10">
+
+                <h1 className="mb-3 text-3xl font-bold">
+                    Explore EnglishNote
                 </h1>
 
-                <p className="text-gray-500 mb-5">
-                    Discover articles, educational posts and learning resources.
+                <p className="mb-6 text-gray-500">
+                    Discover educational articles, learning notes,
+                    daily posts and other resources.
                 </p>
 
                 <SearchBar />
-            </div>
 
-            <ContentList />
+            </header>
+
+
+            <TrendingContent />
+
+
+            <section className="mt-14">
+
+                <UnifiedContentExplorer />
+
+            </section>
+
         </main>
+
     );
+
 }

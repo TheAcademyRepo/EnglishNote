@@ -28,13 +28,19 @@ export default function Register() {
 
         setMessage("");
         setError("");
+
+        if (form.password !== form.password_confirmation) {
+            setError("Your passwords do not match.");
+            return;
+        }
+
         setLoading(true);
 
         try {
             await register(form);
 
             setMessage(
-                "Your account has been created. Check your email to verify your account."
+                "Your account has been created successfully. Please check your email to verify your account."
             );
 
             setForm({
@@ -47,90 +53,111 @@ export default function Register() {
         } catch (err) {
             const data = err.response?.data;
 
-            setError(
-                typeof data === "object"
-                    ? Object.entries(data)
-                        .map(([field, messages]) =>
-                            `${field}: ${
-                                Array.isArray(messages)
-                                    ? messages.join(", ")
-                                    : messages
-                            }`
-                        )
+            if (data && typeof data === "object") {
+                setError(
+                    Object.entries(data)
+                        .map(([field, messages]) => {
+                            const value = Array.isArray(messages)
+                                ? messages.join(", ")
+                                : messages;
+
+                            return `${field}: ${value}`;
+                        })
                         .join(" | ")
-                    : "Registration failed. Please try again."
-            );
+                );
+            } else {
+                setError("Registration failed. Please try again.");
+            }
+
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+        <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
+
             <form
                 onSubmit={handleSubmit}
-                className="w-full max-w-md bg-white p-8 rounded-2xl shadow"
+                className="w-full max-w-lg bg-white p-8 rounded-2xl shadow-lg"
             >
-                <h1 className="text-3xl font-bold mb-2">
-                    Create Account
+
+                <h1 className="text-3xl font-bold text-blue-900 mb-2">
+                    Create Your Account
                 </h1>
 
                 <p className="text-gray-500 mb-6">
-                    Join our learning community.
+                    Join the EnglishNote learning community.
                 </p>
 
                 {message && (
-                    <div className="bg-green-100 text-green-700 p-3 rounded-lg mb-4">
+                    <div className="bg-green-100 text-green-700 p-4 rounded-lg mb-5">
                         {message}
                     </div>
                 )}
 
                 {error && (
-                    <div className="bg-red-100 text-red-700 p-3 rounded-lg mb-4">
+                    <div className="bg-red-100 text-red-700 p-4 rounded-lg mb-5">
                         {error}
                     </div>
                 )}
 
                 {[
                     ["username", "Username", "text"],
-                    ["email", "Email address", "email"],
+                    ["email", "Email Address", "email"],
                     ["password", "Password", "password"],
                     [
                         "password_confirmation",
-                        "Confirm password",
+                        "Confirm Password",
                         "password",
                     ],
                 ].map(([name, label, type]) => (
-                    <div key={name} className="mb-4">
-                        <label className="block mb-2 font-medium">
+                    <div key={name} className="mb-5">
+
+                        <label className="block font-medium mb-2">
                             {label}
                         </label>
 
                         <input
-                            name={name}
                             type={type}
+                            name={name}
                             value={form[name]}
                             onChange={handleChange}
                             required
-                            className="w-full border rounded-lg p-3"
+                            autoComplete={
+                                name === "username"
+                                    ? "username"
+                                    : name === "email"
+                                    ? "email"
+                                    : "new-password"
+                            }
+                            className="w-full border rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none"
                         />
+
                     </div>
                 ))}
 
                 <button
+                    type="submit"
                     disabled={loading}
-                    className="w-full bg-blue-600 text-white p-3 rounded-lg disabled:opacity-50"
+                    className="w-full bg-blue-900 text-white p-3 rounded-lg hover:bg-blue-800 disabled:opacity-50"
                 >
-                    {loading ? "Creating account..." : "Register"}
+                    {loading ? "Creating Account..." : "Register"}
                 </button>
 
-                <p className="mt-5 text-sm text-center">
-                    Already registered?{" "}
-                    <Link to="/login" className="text-blue-600">
+                <p className="text-center text-sm mt-6">
+                    Already have an account?{" "}
+
+                    <Link
+                        to="/login"
+                        className="text-blue-600 font-semibold"
+                    >
                         Login
                     </Link>
                 </p>
+
             </form>
-        </div>
+
+        </main>
     );
 }

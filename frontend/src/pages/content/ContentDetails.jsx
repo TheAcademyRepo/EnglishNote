@@ -1,183 +1,468 @@
 import { useEffect, useState } from "react";
+
 import { useParams } from "react-router-dom";
 
+import DOMPurify from "dompurify";
+
 import publishing from "../../services/publishing";
+
 import engagement from "../../services/engagement";
+
 import CommentSection from "../../components/content/CommentSection";
+
 import { useAuth } from "../../context/AuthContext";
 
-
-
+import {
+    Heart,
+    Bookmark,
+    Share2,
+} from "lucide-react";
 
 
 export default function ContentDetails() {
-    const { id } = useParams();
+
+    const { slug } = useParams();
+
     const { isAuthenticated } = useAuth();
 
     const [item, setItem] = useState(null);
-    const [error, setError] = useState("");
-    const [liked, setLiked] = useState(false);
-    const [bookmarked, setBookmarked] = useState(false);
 
+    const [loading, setLoading] = useState(true);
+
+    const [error, setError] = useState("");
+
+    const [engagementData, setEngagementData] = useState({
+
+        likes_count: 0,
+
+        comments_count: 0,
+
+        shares_count: 0,
+
+        liked: false,
+
+        bookmarked: false,
+
+    });
+
+
+    // LOAD CONTENT
     useEffect(() => {
-        const load = async () => {
+
+        let active = true;
+
+        const loadContent = async () => {
+
             try {
-                const data = await publishing.getContent(id);
+
+                setLoading(true);
+
+                setError("");
+
+                const data = await publishing.publicDetail(slug);
+
+                if (!active) return;
 
                 setItem(data);
 
-                await publishing.recordView(data.id);
-            } catch {
-                setError("Unable to load this content.");
+                // Record the view separately.
+                try {
+
+                    await publishing.recordView(data.id);
+
+                } catch (viewError) {
+
+                    console.error(
+                        "VIEW RECORD ERROR:",
+                        viewError
+                    );
+
+                }
+
+                // Load engagement information.
+                try {
+
+                    const summary = await engagement.summary(data.id);
+
+                    if (active) {
+                        setEngagementData(summary);
+                    }
+
+                } catch (engagementError) {
+
+                    console.error(
+                        "ENGAGEMENT SUMMARY ERROR:",
+                        engagementError
+                    );
+
+                }
+
+            } catch (err) {
+
+                console.error(
+                    "CONTENT DETAILS ERROR:",
+                    err
+                );
+
+                if (active) {
+                    setError(
+                        err.response?.data?.detail ||
+                        "Unable to load this content."
+                    );
+                }
+
+            } finally {
+
+                if (active) {
+                    setLoading(false);
+                }
+
             }
+
         };
 
-        load();
-    }, [id]);
+        loadContent();
 
+        return () => {
+            active = false;
+        };
+
+    }, [slug]);
+
+
+    // LIKE / UNLIKE
     const handleLike = async () => {
 
-    try {
+        if (!isAuthenticated) return;
 
-        const data = await engagement.like(content.id);
-
-        setEngagementData(previous => ({
-            ...previous,
-            liked: data.liked,
-            likes_count: data.likes_count,
-        }));
-
-    } catch (error) {
-
-        console.error(
-            "Unable to update like.",
-            error
-        );
-
-    }
-
-};
-
-    const handleBookmark = async () => {
-
-    try {
-
-        const data = await engagement.bookmark(content.id);
-
-        setEngagementData(previous => ({
-            ...previous,
-            bookmarked: data.bookmarked,
-        }));
-
-    } catch (error) {
-
-        console.error(
-            "Unable to update bookmark.",
-            error
-        );
-
-    }
-
-};
-
-
-const [engagementData, setEngagementData] = useState({
-    likes_count: 0,
-    comments_count: 0,
-    shares_count: 0,
-    liked: false,
-    bookmarked: false,
-});
-
-const loadEngagement = async (contentId) => {
-
-    try {
-
-        const data = await engagement.summary(contentId);
-
-        setEngagementData(data);
-
-    } catch (error) {
-
-        console.error(
-            "Unable to load engagement information.",
-            error
-        );
-
-    }
-
-};
-
-
-    const handleShare = async () => {
         try {
-            await navigator.clipboard.writeText(window.location.href);
-            await engagement.shareContent(item.id, "copy");
-        } catch {
-            setError("Unable to copy or record the share.");
+
+            const data = await engagement.like(item.id);
+
+            setEngagementData(previous => ({
+
+                ...previous,
+
+                liked: data.liked,
+
+                likes_count: data.likes_count,
+
+            }));
+
+        } catch (err) {
+
+            console.error(
+                "LIKE ERROR:",
+                err
+            );
+
         }
+
     };
 
-    if (error && !item) {
-        return <p className="p-8 text-red-600">{error}</p>;
+
+    // BOOKMARK
+    const handleBookmark = async () => {
+
+        if (!isAuthenticated) return;
+
+        try {
+
+            const data = await engagement.bookmark(item.id);
+
+            setEngagementData(previous => ({
+
+                ...previous,
+
+                bookmarked: data.bookmarked,
+
+            }));
+
+        } catch (err) {
+
+            console.error(
+                "BOOKMARK ERROR:",
+                err
+            );
+
+        }
+
+    };
+
+
+    // SHARE
+    const handleShare = async () => {
+
+        try {
+
+            const shareUrl = window.location.href;
+
+            if (navigator.share) {
+
+                await navigator.share({
+
+                    title: item.title,
+
+                    url: shareUrl,
+
+                });
+
+            } else {
+
+                await navigator.clipboard.writeText(
+                    shareUrl
+                );
+
+            }
+
+            const data = await engagement.share(
+                item.id,
+                "link"
+            );
+
+            setEngagementData(previous => ({
+
+                ...previous,
+
+                shares_count: data.shares_count,
+
+            }));
+
+        } catch (err) {
+
+            if (err.name !== "AbortError") {
+
+                console.error(
+                    "SHARE ERROR:",
+                    err
+                );
+
+                setError(
+                    "Unable to share this content."
+                );
+
+            }
+
+        }
+
+    };
+
+
+    if (loading) {
+
+        return (
+
+            <div className="p-10 text-center">
+
+                Loading content...
+
+            </div>
+
+        );
+
     }
+
+
+    if (error && !item) {
+
+        return (
+
+            <div className="p-10 text-center text-red-600">
+
+                {error}
+
+            </div>
+
+        );
+
+    }
+
 
     if (!item) {
-        return <p className="p-8">Loading content...</p>;
+
+        return (
+
+            <div className="p-10 text-center">
+
+                Content not found.
+
+            </div>
+
+        );
+
     }
 
+
     return (
+
         <main className="max-w-4xl mx-auto px-5 py-10">
-            <h1 className="text-4xl font-bold mb-5">
+
+            {/* CONTENT TYPE */}
+
+            <span className="uppercase text-sm text-blue-600 font-semibold">
+
+                {item.content_type}
+
+            </span>
+
+
+            {/* TITLE */}
+
+            <h1 className="text-3xl md:text-4xl font-bold mt-3 mb-6">
+
                 {item.title}
+
             </h1>
 
+
+            {/* IMAGE */}
+
             {item.image && (
+
                 <img
                     src={item.image}
                     alt={item.title}
-                    className="w-full max-h-[450px] object-cover rounded-xl mb-6"
+                    className="w-full max-h-[450px] object-cover rounded-xl mb-7"
                 />
+
             )}
 
-            <p className="text-gray-500 mb-6">
-                {item.author_username || "Author"} · {item.views || 0} views
-            </p>
 
-            <article className="prose max-w-none whitespace-pre-wrap">
-                {item.body}
-            </article>
+            {/* AUTHOR INFORMATION */}
 
-            <div className="flex gap-3 mt-8">
+            <div className="flex flex-wrap gap-4 text-sm text-gray-500 mb-8">
+
+                <span>
+                    By {item.author_username || "Author"}
+                </span>
+
+                <span>
+                    {item.views || 0} views
+                </span>
+
+            </div>
+
+
+            {/* EXCERPT */}
+
+            {item.excerpt && (
+
+                <p className="text-lg text-gray-600 mb-8">
+
+                    {item.excerpt}
+
+                </p>
+
+            )}
+
+
+            {/* CONTENT BODY */}
+
+            <article
+
+                className="prose prose-lg max-w-none"
+
+                dangerouslySetInnerHTML={{
+
+                    __html: DOMPurify.sanitize(
+                        item.body || ""
+                    ),
+
+                }}
+
+            />
+
+
+            {/* ENGAGEMENT */}
+
+            <div className="flex flex-wrap gap-3 mt-10 border-y py-5">
+
                 <button
                     onClick={handleLike}
                     disabled={!isAuthenticated}
-                    className="border px-4 py-2 rounded-lg disabled:opacity-50"
+                    className="flex items-center gap-2 border rounded-lg px-4 py-2 disabled:opacity-50"
                 >
-                    {liked ? "Liked" : "Like"}
+
+                    <Heart
+                        size={19}
+                        className={
+                            engagementData.liked
+                                ? "fill-red-500 text-red-500"
+                                : ""
+                        }
+                    />
+
+                    {engagementData.likes_count}
+
                 </button>
+
 
                 <button
                     onClick={handleBookmark}
                     disabled={!isAuthenticated}
-                    className="border px-4 py-2 rounded-lg disabled:opacity-50"
+                    className="flex items-center gap-2 border rounded-lg px-4 py-2 disabled:opacity-50"
                 >
-                    {bookmarked ? "Bookmarked" : "Bookmark"}
+
+                    <Bookmark
+                        size={19}
+                        className={
+                            engagementData.bookmarked
+                                ? "fill-blue-600 text-blue-600"
+                                : ""
+                        }
+                    />
+
+                    {engagementData.bookmarked
+                        ? "Saved"
+                        : "Save"}
+
                 </button>
+
 
                 <button
                     onClick={handleShare}
-                    className="border px-4 py-2 rounded-lg"
+                    className="flex items-center gap-2 border rounded-lg px-4 py-2"
                 >
+
+                    <Share2 size={19} />
+
                     Share
+
                 </button>
+
             </div>
 
-            {error && (
-                <p className="text-red-600 mt-4">{error}</p>
+
+            {!isAuthenticated && (
+
+                <p className="text-sm text-gray-500 mt-3">
+
+                    Log in to like, bookmark and comment.
+
+                </p>
+
             )}
 
-            <CommentSection contentId={item.id} />
+
+            {error && (
+
+                <p className="text-red-600 mt-4">
+
+                    {error}
+
+                </p>
+
+            )}
+
+
+            {/* COMMENTS */}
+
+            <CommentSection
+                contentId={item.id}
+            />
+
         </main>
+
     );
+
 }

@@ -1,6 +1,11 @@
 import api from "./api";
 
+
 const publishing = {
+
+    // =====================================
+    // PUBLIC CONTENT
+    // =====================================
 
     publicList: async (params = {}) => {
 
@@ -10,7 +15,24 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
+
+    publicDetail: async (slug) => {
+
+        const response = await api.get(
+            `/publishing/public/${slug}/`
+        );
+
+        return response.data;
+
+    },
+
+
+    // =====================================
+    // CONTENT MANAGEMENT
+    // =====================================
 
     manage: async (params = {}) => {
 
@@ -20,7 +42,9 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
 
     create: async (data) => {
 
@@ -30,7 +54,21 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
+
+    createContent: async (data) => {
+
+        const response = await api.post(
+            "/publishing/manage/",
+            data
+        );
+
+        return response.data;
+
+    },
+
 
     detail: async (slug) => {
 
@@ -39,7 +77,9 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
 
     update: async (slug, data) => {
 
@@ -49,7 +89,9 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
 
     delete: async (slug) => {
 
@@ -58,7 +100,13 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
+
+    // =====================================
+    // CONTRIBUTOR WORKFLOW
+    // =====================================
 
     submit: async (id) => {
 
@@ -67,7 +115,39 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
+
+    // =====================================
+    // AUTHOR PUBLISHING
+    // =====================================
+
+    publish: async (id) => {
+
+        const response = await api.post(
+            `/publishing/${id}/publish/`
+        );
+
+        return response.data;
+
+    },
+
+
+    archive: async (id) => {
+
+        const response = await api.post(
+            `/publishing/${id}/archive/`
+        );
+
+        return response.data;
+
+    },
+
+
+    // =====================================
+    // EDITORIAL REVIEW
+    // =====================================
 
     review: async (id, data) => {
 
@@ -77,16 +157,71 @@ const publishing = {
         );
 
         return response.data;
+
     },
 
-    publish: async (id) => {
 
-        const response = await api.post(
-            `/publishing/${id}/publish/`
+    reviewQueue: async () => {
+
+        const response = await api.get(
+            "/publishing/manage/",
+            {
+                params: {
+                    status: "submitted",
+                },
+            }
         );
 
         return response.data;
+
     },
+
+
+    inReview: async () => {
+
+        const response = await api.get(
+            "/publishing/manage/",
+            {
+                params: {
+                    status: "in_review",
+                },
+            }
+        );
+
+        return response.data;
+
+    },
+
+
+    reviewHistory: async () => {
+
+        const response = await api.get(
+            "/publishing/reviews/"
+        );
+
+        return response.data;
+
+    },
+
+
+    finalApproval: async (id, feedback = "") => {
+
+        const response = await api.post(
+            `/publishing/${id}/review/`,
+            {
+                decision: "approved",
+                feedback,
+            }
+        );
+
+        return response.data;
+
+    },
+
+
+    // =====================================
+    // CONTENT VIEWS AND VERSIONS
+    // =====================================
 
     recordView: async (id) => {
 
@@ -95,7 +230,9 @@ const publishing = {
         );
 
         return response.data;
+
     },
+
 
     versions: async (id) => {
 
@@ -104,8 +241,10 @@ const publishing = {
         );
 
         return response.data;
+
     },
 
 };
+
 
 export default publishing;

@@ -8,7 +8,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from app.models import UserProfile, RoleAssignment
 from app.roles import UserRole
 from rest_framework import serializers
-
+from app.models import UserProfile
 
 User = get_user_model()
 
@@ -218,11 +218,25 @@ class ChangePasswordSerializer(serializers.Serializer):
 class AccountStatusSerializer(serializers.Serializer):
 
     is_active = serializers.BooleanField()
-    
-    
-    
+
+
+
 class AccountStatusSerializer(serializers.Serializer):
 
     is_active = serializers.BooleanField(
         required=True
     )
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = UserProfile
+        fields = [
+            "display_name",
+            "bio",
+            "avatar_url",
+            "website",
+            "location",
+            "is_private",
+        ]

@@ -10,9 +10,9 @@ from .views import (
     ContentViewCountView,
     ContentVersionListView,
     ContentReviewListView,
-    PublicContentDetailView
+    PublicContentDetailView,
+    ArchiveContentView,
 )
-
 
 urlpatterns = [
 
@@ -73,5 +73,11 @@ urlpatterns = [
         ContentReviewListView.as_view(),
         name="content-reviews"
     ),
+
+    path(
+        "<uuid:pk>/archive/",
+        ArchiveContentView.as_view(),
+        name="content-archive"
+  ),
 
 ]

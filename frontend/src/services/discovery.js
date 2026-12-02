@@ -10,6 +10,7 @@ const discovery = {
         );
 
         return response.data;
+
     },
 
     trending: async (params = {}) => {
@@ -20,6 +21,7 @@ const discovery = {
         );
 
         return response.data;
+
     },
 
     getFilters: async () => {
@@ -29,6 +31,18 @@ const discovery = {
         );
 
         return response.data;
+
+    },
+
+    unified: async (params = {}) => {
+
+        const response = await api.get(
+            "/discovery/unified/",
+            { params }
+        );
+
+        return response.data;
+
     },
 
 };

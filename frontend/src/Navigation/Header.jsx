@@ -1,82 +1,89 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search } from "lucide-react";
 
-import Navs from "../Navigation/Navigator";
-
-import {
-    SlidersHorizontal,
-    Search,
-} from "lucide-react";
-
+import Navigator from "./Navigator";
 import NotificationBell from "../components/notifications/NotificationBell";
 
-export default function Header({ onSearch = () => {} }) {
-
+export default function Header() {
     const [text, setText] = useState("");
 
-    const handleSearch = (value) => {
+    const navigate = useNavigate();
 
-        setText(value);
+    const handleSearch = (e) => {
+        e.preventDefault();
 
-        onSearch(value);
+        const query = text.trim();
 
+        if (!query) return;
+
+        navigate(`/search?q=${encodeURIComponent(query)}`);
     };
 
     return (
+        <header className="bg-blue-950 rounded-b-3xl text-white">
 
-        <div className="bg-blue-900 px-4 pt-4 pb-6 rounded-b-3xl">
+            <div className="max-w-7xl mx-auto px-5 pt-5">
 
-            <div className="px-4 py-2 flex justify-between items-center">
+                <div className="flex justify-between items-center gap-4">
 
-                <Navs />
+                    <div className="flex items-center gap-4">
 
-                <span className="font-poppins text-2xl font-bold text-white">
-                    EnglishNote
-                </span>
+                        <Navigator />
 
-                <div className="flex items-center gap-3">
+                        <div>
+                            <h1 className="text-2xl font-bold font-poppins">
+                                EnglishNote
+                            </h1>
 
-                    <Search
-                        size={25}
-                        className="text-white"
-                    />
+                            <p className="text-xs text-blue-200">
+                                Learn. Read. Grow.
+                            </p>
+                        </div>
 
-                    <NotificationBell />
+                    </div>
 
-                </div>
+                    <div className="flex items-center gap-3">
 
-            </div>
+                        <NotificationBell />
 
-            <div className="px-4 py-10 flex justify-between items-center gap-2">
-
-                <div className="flex items-center text-white bg-white p-2 rounded-xl w-full">
-
-                    <Search
-                        size={30}
-                        className="text-blue-900 px-2"
-                    />
-
-                    <input
-                        id="user-input"
-                        type="text"
-                        value={text}
-                        onChange={(e) =>
-                            handleSearch(e.target.value)
-                        }
-                        placeholder="Search posts..."
-                        className="focus:outline-none border-none rounded-xl text-blue-900 h-10 w-full"
-                    />
+                    </div>
 
                 </div>
 
-                <SlidersHorizontal
-                    size={45}
-                    className="text-white bg-white/15 p-2 rounded-xl"
-                />
+                <form
+                    onSubmit={handleSearch}
+                    className="py-8 flex items-center gap-3"
+                >
+
+                    <div className="flex items-center bg-white rounded-xl px-4 w-full">
+
+                        <Search
+                            size={22}
+                            className="text-blue-900"
+                        />
+
+                        <input
+                            type="search"
+                            value={text}
+                            onChange={(e) => setText(e.target.value)}
+                            placeholder="Search articles, posts and learning resources..."
+                            className="w-full h-12 px-3 text-gray-800 outline-none rounded-xl"
+                        />
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="bg-blue-700 hover:bg-blue-600 px-5 py-3 rounded-xl"
+                    >
+                        Search
+                    </button>
+
+                </form>
 
             </div>
 
-        </div>
-
+        </header>
     );
-
 }

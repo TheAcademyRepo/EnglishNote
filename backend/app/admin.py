@@ -8,6 +8,8 @@ from .models import (
     Subject,
     Dailypost,
     Comment,
+    NoteProgress,
+    NoteReadingHistory,
 )
 
 from .role_models import (
@@ -76,3 +78,52 @@ class RoleAssignmentAdmin(admin.ModelAdmin):
     search_fields = ("user__username", "user__email")
     list_filter = ("role",)
     readonly_fields = ("assigned_at", "updated_at")
+
+@admin.register(NoteProgress)
+class NoteProgressAdmin(admin.ModelAdmin):
+
+    list_display = [
+        "user",
+        "note",
+        "progress_percent",
+        "completed",
+        "updated_at",
+    ]
+
+    list_filter = [
+        "completed",
+        "updated_at",
+    ]
+
+    search_fields = [
+        "user__username",
+        "note__title",
+    ]
+
+    readonly_fields = [
+        "created_at",
+        "updated_at",
+        "completed_at",
+    ]
+
+
+@admin.register(NoteReadingHistory)
+class NoteReadingHistoryAdmin(admin.ModelAdmin):
+
+    list_display = [
+        "user",
+        "note",
+        "read_count",
+        "first_read_at",
+        "last_read_at",
+    ]
+
+    search_fields = [
+        "user__username",
+        "note__title",
+    ]
+
+    readonly_fields = [
+        "first_read_at",
+        "last_read_at",
+    ]

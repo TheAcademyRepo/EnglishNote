@@ -10,17 +10,11 @@ const auth = {
         const response = await api.post("/auth/login/", data);
 
         if (response.data.access) {
-            localStorage.setItem(
-                "access_token",
-                response.data.access
-            );
+            localStorage.setItem("access_token", response.data.access);
         }
 
         if (response.data.refresh) {
-            localStorage.setItem(
-                "refresh_token",
-                response.data.refresh
-            );
+            localStorage.setItem("refresh_token", response.data.refresh);
         }
 
         return response.data;
@@ -45,67 +39,47 @@ const auth = {
     },
 
     verifyEmail: async (data) => {
-        const response = await api.post(
-            "/auth/verify-email/",
-            data
-        );
-
+        const response = await api.post("/auth/verify-email/", data);
         return response.data;
     },
 
     resendVerification: async (data) => {
-        const response = await api.post(
-            "/auth/resend-verification/",
-            data
-        );
-
+        const response = await api.post("/auth/resend-verification/", data);
         return response.data;
     },
 
     forgotPassword: async (data) => {
-        const response = await api.post(
-            "/auth/forgot-password/",
-            data
-        );
-
+        const response = await api.post("/auth/forgot-password/", data);
         return response.data;
     },
 
     resetPassword: async (data) => {
-        const response = await api.post(
-            "/auth/reset-password/",
-            data
-        );
-
+        const response = await api.post("/auth/reset-password/", data);
         return response.data;
     },
 
     changePassword: async (data) => {
-        const response = await api.post(
-            "/auth/change-password/",
-            data
-        );
-
+        const response = await api.post("/auth/change-password/", data);
         return response.data;
     },
 
     acceptInvitation: async (data) => {
-        const response = await api.post(
-            "/auth/invitations/accept/",
-            data
-        );
-
+        const response = await api.post("/auth/invitations/accept/", data);
         return response.data;
     },
 
     createInvitation: async (data) => {
-        const response = await api.post(
-            "/auth/invitations/",
-            data
-        );
-
+        const response = await api.post("/auth/invitations/create/", data);
         return response.data;
     },
+    updateProfile: async (data) => {
+    const response = await api.patch(
+        "/auth/profile/",
+        data
+    );
+
+    return response.data;
+},
 };
 
 export default auth;

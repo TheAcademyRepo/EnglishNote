@@ -29,6 +29,7 @@ from app.role_permissions import get_user_role
 
 from .models import RoleInvitation
 
+
 from .serializers import (
     RegistrationSerializer,
     SecureLoginSerializer,
@@ -36,7 +37,10 @@ from .serializers import (
     PasswordResetSerializer,
     ChangePasswordSerializer,
     AccountStatusSerializer,
+    UserProfileSerializer,
 )
+from dashboards.utils import record_activity
+from dashboards.models import AuditLog
 
 from .services import (
     send_verification_email,
@@ -554,6 +558,22 @@ class CreateRoleInvitationView(APIView):
 
             raise
 
+        record_activity(
+            actor=request.user,
+            action=AuditLog.Action.INVITATION_SENT,
+            description=(
+                f"{request.user.username} invited {email} "
+                f"as {invited_role}."
+            ),
+            target_type="role_invitation",
+            target_id=invitation.id,
+            metadata={
+                "email": email,
+                "role": invited_role,
+                "expires_at": invitation.expires_at.isoformat(),
+            },
+        )
+
         return Response({
 
             "detail": "Invitation sent successfully.",
@@ -564,6 +584,10 @@ class CreateRoleInvitationView(APIView):
 
         }, status=status.HTTP_201_CREATED)
 
+
+# ==========================================
+# ACCEPT ROLE INVITATION
+# ==========================================
 
 # ==========================================
 # ACCEPT ROLE INVITATION
@@ -580,68 +604,37 @@ class AcceptRoleInvitationView(APIView):
         raw_token = request.data.get("token")
 
         if not raw_token:
-
             raise ValidationError({
                 "token": "Invitation token is required."
             })
 
-        token_hash = RoleInvitation.hash_token(
-            raw_token
-        )
+        token_hash = RoleInvitation.hash_token(raw_token)
+
+        error_response = None
+        accepted_role = None
 
         with transaction.atomic():
 
-            invitation = RoleInvitation.objects.select_for_update().filter(
-                token_hash=token_hash
-            ).first()
+            invitation = (
+                RoleInvitation.objects
+                .select_for_update()
+                .filter(token_hash=token_hash)
+                .first()
+            )
 
             if not invitation:
 
-                raise ValidationError({
+                error_response = {
                     "detail": "Invalid invitation."
-                })
+                }
 
-            issuer_role = get_user_role(
-                invitation.created_by
-            )
+            elif invitation.status != RoleInvitation.Status.PENDING:
 
-            if issuer_role not in [
-                UserRole.ADMINISTRATOR,
-                UserRole.SUPER_ADMINISTRATOR,
-            ]:
-
-                invitation.status = RoleInvitation.Status.REVOKED
-
-                invitation.save(
-                    update_fields=["status"]
-                )
-
-                raise ValidationError({
-                    "detail": "This invitation is no longer authorized."
-                })
-
-            if (
-                invitation.role == UserRole.ADMINISTRATOR
-                and issuer_role != UserRole.SUPER_ADMINISTRATOR
-            ):
-
-                invitation.status = RoleInvitation.Status.REVOKED
-
-                invitation.save(
-                    update_fields=["status"]
-                )
-
-                raise ValidationError({
-                    "detail": "This invitation is no longer authorized."
-                })
-
-            if invitation.status != RoleInvitation.Status.PENDING:
-
-                raise ValidationError({
+                error_response = {
                     "detail": "This invitation is no longer available."
-                })
+                }
 
-            if invitation.is_expired():
+            elif invitation.is_expired():
 
                 invitation.status = RoleInvitation.Status.EXPIRED
 
@@ -649,61 +642,98 @@ class AcceptRoleInvitationView(APIView):
                     update_fields=["status"]
                 )
 
-                raise ValidationError({
+                error_response = {
                     "detail": "This invitation has expired."
-                })
-
-            if request.user.email.lower() != invitation.email.lower():
-
-                raise PermissionDenied(
-                    "You must log in using the invited email address."
-                )
-
-            if not request.user.email_verified:
-
-                raise PermissionDenied(
-                    "Verify your email before accepting this invitation."
-                )
-
-            if get_user_role(request.user) != UserRole.STUDENT:
-
-                raise ValidationError({
-                    "detail": "This account already has a privileged role."
-                })
-
-            RoleAssignment.objects.update_or_create(
-
-                user=request.user,
-
-                defaults={
-                    "role": invitation.role,
-                    "assigned_by": invitation.created_by,
                 }
 
-            )
+            else:
 
-            invitation.status = RoleInvitation.Status.ACCEPTED
+                issuer_role = get_user_role(
+                    invitation.created_by
+                )
 
-            invitation.accepted_by = request.user
+                if issuer_role not in [
+                    UserRole.ADMINISTRATOR,
+                    UserRole.SUPER_ADMINISTRATOR,
+                ]:
 
-            invitation.accepted_at = timezone.now()
+                    invitation.status = RoleInvitation.Status.REVOKED
 
-            invitation.save(
-                update_fields=[
-                    "status",
-                    "accepted_by",
-                    "accepted_at",
-                ]
-            )
+                    invitation.save(
+                        update_fields=["status"]
+                    )
+
+                    error_response = {
+                        "detail": "This invitation is no longer authorized."
+                    }
+
+                elif (
+                    invitation.role == UserRole.ADMINISTRATOR
+                    and issuer_role != UserRole.SUPER_ADMINISTRATOR
+                ):
+
+                    invitation.status = RoleInvitation.Status.REVOKED
+
+                    invitation.save(
+                        update_fields=["status"]
+                    )
+
+                    error_response = {
+                        "detail": "This invitation is no longer authorized."
+                    }
+
+                elif request.user.email.lower() != invitation.email.lower():
+
+                    error_response = {
+                        "detail": "You must use the invited email address."
+                    }
+
+                elif not request.user.email_verified:
+
+                    error_response = {
+                        "detail": "Verify your email before accepting this invitation."
+                    }
+
+                elif get_user_role(request.user) != UserRole.STUDENT:
+
+                    error_response = {
+                        "detail": "This account already has a privileged role."
+                    }
+
+                else:
+
+                    RoleAssignment.objects.update_or_create(
+                        user=request.user,
+                        defaults={
+                            "role": invitation.role,
+                            "assigned_by": invitation.created_by,
+                        }
+                    )
+
+                    invitation.status = RoleInvitation.Status.ACCEPTED
+                    invitation.accepted_by = request.user
+                    invitation.accepted_at = timezone.now()
+
+                    invitation.save(
+                        update_fields=[
+                            "status",
+                            "accepted_by",
+                            "accepted_at",
+                        ]
+                    )
+
+                    accepted_role = invitation.role
+
+        # Raise errors AFTER leaving transaction.atomic().
+        # This preserves EXPIRED and REVOKED status changes.
+
+        if error_response:
+            raise ValidationError(error_response)
 
         return Response({
-
             "detail": "Your invitation was accepted successfully.",
-
-            "role": invitation.role,
-
+            "role": accepted_role,
         })
-
 
 # ==========================================
 # ADMIN ROLE MANAGEMENT
@@ -719,26 +749,22 @@ class ManageUserRoleView(APIView):
 
         actor_role = get_user_role(request.user)
 
+        if actor_role not in [
+            UserRole.ADMINISTRATOR,
+            UserRole.SUPER_ADMINISTRATOR,
+        ]:
+            raise PermissionDenied(
+                "You cannot manage user roles."
+            )
+
         target = get_object_or_404(
             User,
             id=user_id
         )
 
-        new_role = request.data.get("role")
-
-        if actor_role not in [
-            UserRole.ADMINISTRATOR,
-            UserRole.SUPER_ADMINISTRATOR,
-        ]:
-
-            raise PermissionDenied(
-                "You cannot manage user roles."
-            )
-
-        if new_role not in UserRole.all():
-
+        if target.id == request.user.id:
             raise ValidationError({
-                "role": "Invalid role."
+                "detail": "You cannot change your own role."
             })
 
         target_role = get_user_role(target)
@@ -747,7 +773,6 @@ class ManageUserRoleView(APIView):
             target.is_superuser
             or target_role == UserRole.SUPER_ADMINISTRATOR
         ):
-
             raise PermissionDenied(
                 "Super Administrator accounts cannot be modified here."
             )
@@ -756,54 +781,32 @@ class ManageUserRoleView(APIView):
             target_role == UserRole.ADMINISTRATOR
             and actor_role != UserRole.SUPER_ADMINISTRATOR
         ):
-
             raise PermissionDenied(
-                "Only a Super Administrator can modify an Administrator account."
+                "Only a Super Administrator can modify an Administrator."
             )
 
-        if (
-            new_role == UserRole.ADMINISTRATOR
-            and actor_role != UserRole.SUPER_ADMINISTRATOR
-        ):
+        new_role = request.data.get("role")
 
+        # Direct role management is only permitted for demotion.
+        # Privileged promotions must use the invitation workflow.
+        if new_role != UserRole.STUDENT:
             raise PermissionDenied(
-                "Only a Super Administrator can assign Administrator."
+                "Privileged roles must be assigned through the invitation system."
             )
 
-        if new_role == UserRole.SUPER_ADMINISTRATOR:
-
-            raise PermissionDenied(
-                "Super Administrator status cannot be assigned through this endpoint."
-            )
-
-        if target.id == request.user.id:
-
-            raise ValidationError({
-                "detail": "You cannot change your own role here."
-            })
-
-        assignment, created = RoleAssignment.objects.update_or_create(
-
+        RoleAssignment.objects.update_or_create(
             user=target,
-
             defaults={
-                "role": new_role,
+                "role": UserRole.STUDENT,
                 "assigned_by": request.user,
             }
-
         )
 
         return Response({
-
-            "detail": "User role updated successfully.",
-
+            "detail": "User role changed successfully.",
             "user_id": target.id,
-
-            "role": assignment.role,
-
+            "role": UserRole.STUDENT,
         })
-
-
 # ==========================================
 # ACCOUNT ACTIVATION / DEACTIVATION
 # ==========================================
@@ -866,6 +869,8 @@ class ManageUserAccountView(APIView):
             raise_exception=True
         )
 
+        previous_is_active = target.is_active
+
         target.is_active = serializer.validated_data[
             "is_active"
         ]
@@ -873,6 +878,24 @@ class ManageUserAccountView(APIView):
         target.save(
             update_fields=["is_active"]
         )
+
+        if previous_is_active != target.is_active:
+            record_activity(
+                actor=request.user,
+                action=(
+                    AuditLog.Action.USER_ACTIVATED
+                    if target.is_active
+                    else AuditLog.Action.USER_DEACTIVATED
+                ),
+                description=(
+                    f"{request.user.username} "
+                    f"{'activated' if target.is_active else 'deactivated'} "
+                    f"{target.username}'s account."
+                ),
+                target_type="user",
+                target_id=target.id,
+                metadata={"is_active": target.is_active},
+            )
 
         if not target.is_active:
 
@@ -884,4 +907,272 @@ class ManageUserAccountView(APIView):
 
             "is_active": target.is_active,
 
+        })
+
+
+
+# ==========================================
+# ADMINISTRATOR USER MANAGEMENT
+# ==========================================
+
+# ==========================================
+# ADMINISTRATOR USER MANAGEMENT
+# ==========================================
+
+class AdminUserListView(APIView):
+
+    permission_classes = [
+        permissions.IsAuthenticated
+    ]
+
+    def get(self, request):
+
+        actor_role = get_user_role(request.user)
+
+        if actor_role not in [
+            UserRole.ADMINISTRATOR,
+            UserRole.SUPER_ADMINISTRATOR,
+        ]:
+            raise PermissionDenied(
+                "You cannot access user management."
+            )
+
+        users = User.objects.all().order_by("-date_joined")
+
+        search = request.query_params.get("search", "").strip()
+        role_filter = request.query_params.get("role", "").strip()
+
+        from django.db.models import Q
+
+        if search:
+            users = users.filter(
+                Q(username__icontains=search)
+                | Q(email__icontains=search)
+            )
+
+        if role_filter in UserRole.all():
+
+            if role_filter == UserRole.SUPER_ADMINISTRATOR:
+
+                users = users.filter(
+                    is_superuser=True
+                )
+
+            elif role_filter == UserRole.STUDENT:
+
+                assigned_user_ids = RoleAssignment.objects.values_list(
+                    "user_id",
+                    flat=True
+                )
+
+                users = users.filter(
+                    Q(role_assignment__role=UserRole.STUDENT)
+                    | ~Q(id__in=assigned_user_ids)
+                ).filter(
+                    is_superuser=False
+                )
+
+            else:
+
+                users = users.filter(
+                    role_assignment__role=role_filter,
+                    is_superuser=False
+                )
+
+        results = []
+
+        for user in users:
+
+            results.append({
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "role": get_user_role(user),
+                "is_active": user.is_active,
+                "email_verified": user.email_verified,
+                "date_joined": user.date_joined,
+                "is_superuser": user.is_superuser,
+            })
+
+        return Response({
+            "count": len(results),
+            "results": results,
+        })
+# ==========================================
+# USER PROFILE MANAGEMENT
+# ==========================================
+
+class UpdateProfileView(APIView):
+
+    permission_classes = [
+        permissions.IsAuthenticated
+    ]
+
+    def get(self, request):
+
+        profile, created = UserProfile.objects.get_or_create(
+            user=request.user
+        )
+
+        serializer = UserProfileSerializer(profile)
+
+        return Response(serializer.data)
+
+    def patch(self, request):
+
+        profile, created = UserProfile.objects.get_or_create(
+            user=request.user
+        )
+
+        serializer = UserProfileSerializer(
+            profile,
+            data=request.data,
+            partial=True
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({
+            "detail": "Profile updated successfully.",
+            "profile": serializer.data,
+        })
+
+# ==========================================
+# ADMIN INVITATION MANAGEMENT
+# ==========================================
+
+class AdminInvitationListView(APIView):
+
+    permission_classes = [
+        permissions.IsAuthenticated
+    ]
+
+    def get(self, request):
+
+        actor_role = get_user_role(request.user)
+
+        if actor_role not in [
+            UserRole.ADMINISTRATOR,
+            UserRole.SUPER_ADMINISTRATOR,
+        ]:
+            raise PermissionDenied(
+                "You cannot access invitation management."
+            )
+
+        invitations = RoleInvitation.objects.select_related(
+            "created_by",
+            "accepted_by",
+        ).order_by("-created_at")
+
+        # Administrators can only see invitations they created.
+        # Super Administrators can see all invitations.
+        if actor_role != UserRole.SUPER_ADMINISTRATOR:
+            invitations = invitations.filter(
+                created_by=request.user
+            )
+
+        status_filter = request.query_params.get("status")
+
+        if status_filter in RoleInvitation.Status.values:
+            invitations = invitations.filter(
+                status=status_filter
+            )
+
+        results = []
+
+        for invitation in invitations:
+
+            results.append({
+                "id": str(invitation.id),
+                "email": invitation.email,
+                "role": invitation.role,
+                "status": invitation.status,
+                "created_by": invitation.created_by.username,
+                "accepted_by": (
+                    invitation.accepted_by.username
+                    if invitation.accepted_by
+                    else None
+                ),
+                "created_at": invitation.created_at,
+                "expires_at": invitation.expires_at,
+                "accepted_at": invitation.accepted_at,
+                "is_expired": invitation.is_expired(),
+            })
+
+        return Response({
+            "count": len(results),
+            "results": results,
+        })
+
+
+# ==========================================
+# REVOKE ROLE INVITATION
+# ==========================================
+
+class RevokeRoleInvitationView(APIView):
+
+    permission_classes = [
+        permissions.IsAuthenticated
+    ]
+
+    def post(self, request, invitation_id):
+
+        actor_role = get_user_role(request.user)
+
+        if actor_role not in [
+            UserRole.ADMINISTRATOR,
+            UserRole.SUPER_ADMINISTRATOR,
+        ]:
+            raise PermissionDenied(
+                "You cannot revoke invitations."
+            )
+
+        error = None
+
+        with transaction.atomic():
+
+            invitation = get_object_or_404(
+                RoleInvitation.objects.select_for_update(),
+                id=invitation_id,
+            )
+
+            if (
+                actor_role != UserRole.SUPER_ADMINISTRATOR
+                and invitation.created_by_id != request.user.id
+            ):
+                raise PermissionDenied(
+                    "You can only revoke invitations you created."
+                )
+
+            if invitation.status != RoleInvitation.Status.PENDING:
+
+                error = "Only pending invitations can be revoked."
+
+            elif invitation.is_expired():
+
+                invitation.status = RoleInvitation.Status.EXPIRED
+
+                invitation.save(
+                    update_fields=["status"]
+                )
+
+                error = "This invitation has already expired."
+
+            else:
+
+                invitation.status = RoleInvitation.Status.REVOKED
+
+                invitation.save(
+                    update_fields=["status"]
+                )
+
+        if error:
+            raise ValidationError({
+                "detail": error
+            })
+
+        return Response({
+            "detail": "Invitation revoked successfully.",
+            "invitation_id": str(invitation.id),
         })

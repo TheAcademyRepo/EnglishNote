@@ -1,6 +1,21 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import Hero from "../assets/hero.png";
+import {
+    Link,
+    useNavigate,
+} from "react-router-dom";
+
+import {
+    X,
+    Menu,
+    Home,
+    BookOpen,
+    LayoutDashboard,
+    LogIn,
+    UserPlus,
+    Lock,
+    LogOut,
+} from "lucide-react";
+
 import { useAuth } from "../context/AuthContext";
 
 export default function Navigator() {
@@ -15,119 +30,155 @@ export default function Navigator() {
 
     const navigate = useNavigate();
 
-    const handleLogout = async () => {
-        await logout();
+    const closeMenu = () => setOpen(false);
 
-        setOpen(false);
-        navigate("/login");
+    const handleLogout = async () => {
+        try {
+            await logout();
+        } finally {
+            closeMenu();
+            navigate("/login", { replace: true });
+        }
     };
 
     return (
-        <div>
-            {!open && (
-                <div
-                    onClick={() => setOpen(true)}
-                    className="text-white text-4xl bg-white/15 px-2 rounded-xl cursor-pointer"
-                >
-                    =
-                </div>
-            )}
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                aria-label="Open navigation menu"
+                className="text-white p-2 rounded-lg hover:bg-white/10"
+            >
+                <Menu size={30} />
+            </button>
 
             {open && (
-                <div className="fixed inset-0 bg-blue-900 w-full h-full z-[10000]">
+                <div className="fixed inset-0 z-[10000]">
 
-                    {/* CLOSE BUTTON */}
+                    <button
+                        type="button"
+                        aria-label="Close navigation"
+                        onClick={closeMenu}
+                        className="absolute inset-0 bg-black/50"
+                    />
 
-                    <div
-                        onClick={() => setOpen(false)}
-                        className="absolute right-5 top-5 text-gray-100 text-3xl bg-gray-200/50 p-2 rounded-xl cursor-pointer"
-                    >
-                        X
-                    </div>
+                    <aside className="relative bg-blue-950 text-white w-[85%] max-w-sm h-full p-6 shadow-2xl overflow-y-auto">
 
+                        <div className="flex justify-between items-center mb-10">
 
-                    {/* USER */}
+                            <div>
+                                <h2 className="text-2xl font-bold">
+                                    EnglishNote
+                                </h2>
 
-                    <div className="flex flex-col justify-center items-center gap-6 mt-10 text-gray-100">
+                                <p className="text-blue-200 text-sm">
+                                    Learn. Read. Grow.
+                                </p>
+                            </div>
 
-                        <div className="flex flex-col justify-center items-center gap-2">
+                            <button
+                                onClick={closeMenu}
+                                aria-label="Close menu"
+                                className="p-2 rounded-lg hover:bg-white/10"
+                            >
+                                <X size={25} />
+                            </button>
 
-                            <img
-                                src={Hero}
-                                className="rounded-full bg-gray-200 w-[5rem] h-[5rem] object-cover"
-                                alt="Profile"
-                            />
+                        </div>
+
+                        <div className="border-b border-white/20 pb-6 mb-6">
 
                             {loading ? (
-                                <div className="text-sm">
-                                    Loading...
-                                </div>
+                                <p>Loading account...</p>
                             ) : isAuthenticated ? (
-                                <div className="flex flex-col justify-center items-center leading-tight">
-
-                                    <span className="font-bold text-xl">
+                                <>
+                                    <p className="font-bold text-lg">
                                         {user?.username}
-                                    </span>
+                                    </p>
 
-                                    <span className="text-sm">
+                                    <p className="text-sm text-blue-200 break-all">
                                         {user?.email}
+                                    </p>
+
+                                    <span className="inline-block mt-3 bg-blue-800 px-3 py-1 rounded-full text-sm capitalize">
+                                        {user?.role?.replaceAll("_", " ")}
                                     </span>
-
-                                    {user?.email_verified && (
-                                        <span className="text-green-300 text-sm mt-1">
-                                            ✓ Email verified
-                                        </span>
-                                    )}
-
-                                </div>
+                                </>
                             ) : (
-                                <div className="flex flex-col justify-center items-center leading-tight">
+                                <>
+                                    <p className="font-bold text-lg">
+                                        Welcome, Guest
+                                    </p>
 
-                                    <span className="font-bold text-xl">
-                                        Welcome
-                                    </span>
-
-                                    <span className="text-sm">
-                                        Guest
-                                    </span>
-
-                                </div>
+                                    <p className="text-sm text-blue-200">
+                                        Explore EnglishNote.
+                                    </p>
+                                </>
                             )}
 
                         </div>
 
+                        <nav>
 
-                        {/* NAVIGATION */}
-
-                        <div>
-                            <ul className="flex flex-col items-center gap-5 text-lg">
+                            <ul className="space-y-5">
 
                                 <li>
                                     <Link
                                         to="/"
-                                        onClick={() => setOpen(false)}
+                                        onClick={closeMenu}
+                                        className="flex items-center gap-4 hover:text-blue-300"
                                     >
+                                        <Home size={21} />
                                         Home
                                     </Link>
                                 </li>
 
                                 <li>
                                     <Link
-                                        to="/about"
-                                        onClick={() => setOpen(false)}
+                                        to="/explore"
+                                        onClick={closeMenu}
+                                        className="flex items-center gap-4 hover:text-blue-300"
                                     >
-                                        About
+                                        <BookOpen size={21} />
+                                        Explore Content
                                     </Link>
                                 </li>
 
+                                {isAuthenticated && (
+                                    <>
+                                        <li>
+                                            <Link
+                                                to="/dashboard"
+                                                onClick={closeMenu}
+                                                className="flex items-center gap-4 hover:text-blue-300"
+                                            >
+                                                <LayoutDashboard size={21} />
+                                                Dashboard
+                                            </Link>
+                                        </li>
+
+                                        <li>
+                                            <Link
+                                                to="/change-password"
+                                                onClick={closeMenu}
+                                                className="flex items-center gap-4 hover:text-blue-300"
+                                            >
+                                                <Lock size={21} />
+                                                Change Password
+                                            </Link>
+                                        </li>
+                                    </>
+                                )}
 
                                 {!isAuthenticated && (
                                     <>
                                         <li>
                                             <Link
                                                 to="/login"
-                                                onClick={() => setOpen(false)}
+                                                onClick={closeMenu}
+                                                className="flex items-center gap-4 hover:text-blue-300"
                                             >
+                                                <LogIn size={21} />
                                                 Login
                                             </Link>
                                         </li>
@@ -135,52 +186,36 @@ export default function Navigator() {
                                         <li>
                                             <Link
                                                 to="/register"
-                                                onClick={() => setOpen(false)}
+                                                onClick={closeMenu}
+                                                className="flex items-center gap-4 hover:text-blue-300"
                                             >
-                                                Register
+                                                <UserPlus size={21} />
+                                                Create Account
                                             </Link>
                                         </li>
                                     </>
                                 )}
 
-
                                 {isAuthenticated && (
-                                    <>
-                                        <li>
-                                            <Link
-                                                to="/Note"
-                                                onClick={() => setOpen(false)}
-                                            >
-                                                My Notes
-                                            </Link>
-                                        </li>
-
-                                        <li>
-                                            <Link
-                                                to="/change-password"
-                                                onClick={() => setOpen(false)}
-                                            >
-                                                Change Password
-                                            </Link>
-                                        </li>
-
-                                        <li>
-                                            <button
-                                                onClick={handleLogout}
-                                                className="text-red-300"
-                                            >
-                                                Logout
-                                            </button>
-                                        </li>
-                                    </>
+                                    <li>
+                                        <button
+                                            onClick={handleLogout}
+                                            className="flex items-center gap-4 text-red-300 hover:text-red-200"
+                                        >
+                                            <LogOut size={21} />
+                                            Logout
+                                        </button>
+                                    </li>
                                 )}
 
                             </ul>
-                        </div>
 
-                    </div>
+                        </nav>
+
+                    </aside>
+
                 </div>
             )}
-        </div>
+        </>
     );
 }

@@ -1,6 +1,8 @@
 from django.urls import path
 
 from .views import (
+    AdminActivityLogView,
+    AuditLogListView,
     DashboardOverviewView,
     MyDashboardContentView,
     ContentReviewQueueView,
@@ -39,6 +41,18 @@ urlpatterns = [
         "statistics/",
         PlatformStatisticsView.as_view(),
         name="dashboard-statistics"
+    ),
+
+    path(
+        "activity/",
+        AdminActivityLogView.as_view(),
+        name="dashboard-activity"
+    ),
+
+    path(
+        "activity-logs/",
+        AuditLogListView.as_view(),
+        name="dashboard-activity-logs"
     ),
 
 ]

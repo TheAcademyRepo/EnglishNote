@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import auth from "../../services/auth";
 
 export default function ResetPassword() {
     const [params] = useSearchParams();
+    const navigate = useNavigate();
 
     const [form, setForm] = useState({
         password: "",
@@ -12,55 +13,94 @@ export default function ResetPassword() {
 
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    const userId = params.get("user_id");
+    const token = params.get("token");
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        setError("");
         setMessage("");
+        setError("");
+
+        if (!userId || !token) {
+            setError("Your password reset link is incomplete.");
+            return;
+        }
+
+        if (form.password !== form.password_confirmation) {
+            setError("Your passwords do not match.");
+            return;
+        }
+
+        setLoading(true);
 
         try {
-            await auth.resetPassword({
-                user_id: params.get("user_id"),
-                token: params.get("token"),
+            const response = await auth.resetPassword({
+                user_id: Number(userId),
+                token,
                 ...form,
             });
 
-            setMessage("Your password has been changed successfully.");
+            setMessage(
+                response.detail ||
+                "Your password has been reset successfully."
+            );
+
+            setTimeout(() => {
+                navigate("/login", { replace: true });
+            }, 2000);
 
         } catch (err) {
+            const data = err.response?.data;
+
             setError(
-                err.response?.data?.detail ||
-                "Unable to reset your password. The link may have expired."
+                data?.detail ||
+                data?.non_field_errors?.[0] ||
+                "The reset link may be invalid or expired."
             );
+
+        } finally {
+            setLoading(false);
         }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+
             <form
                 onSubmit={handleSubmit}
-                className="bg-white p-8 rounded-xl shadow max-w-md w-full"
+                className="bg-white p-8 rounded-2xl shadow-lg max-w-md w-full"
             >
-                <h1 className="text-2xl font-bold mb-6">
+
+                <h1 className="text-2xl font-bold text-blue-900 mb-6">
                     Reset Password
                 </h1>
 
                 {message && (
-                    <p className="text-green-600 mb-4">{message}</p>
+                    <p className="bg-green-100 text-green-700 p-3 rounded-lg mb-4">
+                        {message}
+                    </p>
                 )}
 
                 {error && (
-                    <p className="text-red-600 mb-4">{error}</p>
+                    <p className="bg-red-100 text-red-700 p-3 rounded-lg mb-4">
+                        {error}
+                    </p>
                 )}
 
                 <input
                     type="password"
                     placeholder="New password"
                     required
+                    minLength={8}
                     value={form.password}
                     onChange={(e) =>
-                        setForm({ ...form, password: e.target.value })
+                        setForm({
+                            ...form,
+                            password: e.target.value,
+                        })
                     }
                     className="w-full border p-3 rounded-lg mb-4"
                 />
@@ -69,6 +109,7 @@ export default function ResetPassword() {
                     type="password"
                     placeholder="Confirm new password"
                     required
+                    minLength={8}
                     value={form.password_confirmation}
                     onChange={(e) =>
                         setForm({
@@ -76,17 +117,25 @@ export default function ResetPassword() {
                             password_confirmation: e.target.value,
                         })
                     }
-                    className="w-full border p-3 rounded-lg mb-4"
+                    className="w-full border p-3 rounded-lg mb-5"
                 />
 
-                <button className="w-full bg-blue-600 text-white p-3 rounded-lg">
-                    Reset Password
+                <button
+                    disabled={loading}
+                    className="w-full bg-blue-900 text-white p-3 rounded-lg disabled:opacity-50"
+                >
+                    {loading ? "Resetting..." : "Reset Password"}
                 </button>
 
-                <Link to="/login" className="block mt-5 text-blue-600 text-center">
+                <Link
+                    to="/login"
+                    className="block text-center text-blue-600 mt-5"
+                >
                     Back to Login
                 </Link>
+
             </form>
-        </div>
+
+        </main>
     );
 }

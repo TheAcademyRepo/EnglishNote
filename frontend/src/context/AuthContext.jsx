@@ -3,6 +3,7 @@ import {
     useContext,
     useEffect,
     useState,
+    useCallback,
 } from "react";
 
 import auth from "../services/auth";
@@ -15,26 +16,31 @@ export function AuthProvider({ children }) {
 
     const isAuthenticated = Boolean(user);
 
-    const loadUser = async () => {
-        const token = localStorage.getItem("access_token");
+    // Restore the user's session when the application starts.
+    const loadUser = useCallback(async () => {
+        const accessToken = localStorage.getItem("access_token");
 
-        if (!token) {
+        if (!accessToken) {
             setUser(null);
             setLoading(false);
             return;
         }
 
         try {
-            const data = await auth.me();
-            setUser(data);
-        } catch {
+            const currentUser = await auth.me();
+
+            setUser(currentUser);
+
+        } catch (error) {
             setUser(null);
+
             localStorage.removeItem("access_token");
             localStorage.removeItem("refresh_token");
+
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         loadUser();
@@ -43,7 +49,10 @@ export function AuthProvider({ children }) {
             setUser(null);
         };
 
-        window.addEventListener("auth:logout", handleLogout);
+        window.addEventListener(
+            "auth:logout",
+            handleLogout
+        );
 
         return () => {
             window.removeEventListener(
@@ -51,34 +60,51 @@ export function AuthProvider({ children }) {
                 handleLogout
             );
         };
-    }, []);
+    }, [loadUser]);
 
+    // Login and retrieve the authenticated user's information.
     const login = async (credentials) => {
-        const data = await auth.login(credentials);
+        try {
+            await auth.login(credentials);
 
-        const currentUser = await auth.me();
+            const currentUser = await auth.me();
 
-        setUser(currentUser);
+            setUser(currentUser);
 
-        return currentUser;
+            return currentUser;
+
+        } catch (error) {
+            setUser(null);
+
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+
+            throw error;
+        }
     };
 
+    // Public registration.
     const register = async (data) => {
         return await auth.register(data);
     };
 
+    // Logout.
     const logout = async () => {
         try {
             await auth.logout();
+
         } finally {
             setUser(null);
         }
     };
 
+    // Refresh the current user's information.
     const refreshUser = async () => {
-        const data = await auth.me();
-        setUser(data);
-        return data;
+        const currentUser = await auth.me();
+
+        setUser(currentUser);
+
+        return currentUser;
     };
 
     return (
@@ -99,5 +125,13 @@ export function AuthProvider({ children }) {
 }
 
 export function useAuth() {
-    return useContext(AuthContext);
+    const context = useContext(AuthContext);
+
+    if (!context) {
+        throw new Error(
+            "useAuth must be used inside an AuthProvider."
+        );
+    }
+
+    return context;
 }
