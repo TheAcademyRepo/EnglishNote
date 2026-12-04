@@ -62,6 +62,36 @@ const dateText = (value) => {
   });
 };
 
+/*
+|--------------------------------------------------------------------------
+| Correct content detail URL
+|--------------------------------------------------------------------------
+*/
+
+const contentPath = (item) => {
+  if (item?.url) return item.url;
+
+  if (item?.content_type === "daily") {
+    return `/content/${item.slug}`;
+  }
+
+  if (item?.content_type === "legacy_daily") {
+    return `/daily-posts/${item.slug}`;
+  }
+
+  if (item?.content_type === "legacy_post") {
+    return `/posts/${item.slug}`;
+  }
+
+  return `/content/${item.slug}`;
+};
+
+/*
+|--------------------------------------------------------------------------
+| Image URL
+|--------------------------------------------------------------------------
+*/
+
 const imageUrl = (item) => {
   const raw =
     item?.image_url ||
@@ -81,12 +111,15 @@ const imageUrl = (item) => {
 
 /*
 |--------------------------------------------------------------------------
-| Professional author name
+| Author name
 |--------------------------------------------------------------------------
 */
 
 const authorName = (item) => {
-  const author = item?.author || {};
+  const author =
+    typeof item?.author === "object"
+      ? item.author
+      : {};
 
   const fullName =
     item?.author_full_name ||
@@ -98,6 +131,7 @@ const authorName = (item) => {
     author?.name ||
     author?.username ||
     item?.author_username ||
+    (typeof item?.author === "string" ? item.author : "") ||
     "EnglishNote";
 
   return String(fullName)
@@ -160,8 +194,6 @@ function Image({ item, className = "" }) {
 |--------------------------------------------------------------------------
 | Library shape switcher
 |--------------------------------------------------------------------------
-| This switcher is intentionally used ONLY in the Library section.
-|--------------------------------------------------------------------------
 */
 
 function ShapeToggle({ shape, onChange }) {
@@ -210,7 +242,7 @@ function ShapeToggle({ shape, onChange }) {
 function DailyPostCard({ item }) {
   return (
     <Link
-      to={`/daily-posts/${item.slug}`}
+      to={contentPath(item)}
       className="group block w-[245px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-[0_5px_22px_rgba(18,39,82,.09)] transition hover:-translate-y-1 hover:shadow-lg sm:w-[270px]"
     >
       <div className="flex items-center justify-between px-4 py-3">
@@ -225,7 +257,7 @@ function DailyPostCard({ item }) {
             </p>
 
             <p className="text-[11px] text-slate-400">
-              {dateText(item.created_at)}
+              {dateText(item.published_at || item.created_at)}
             </p>
           </div>
         </div>
@@ -241,7 +273,7 @@ function DailyPostCard({ item }) {
         </h3>
 
         <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500">
-          {excerpt(item.content, 95)}
+          {excerpt(item.excerpt || item.content || item.body, 95)}
         </p>
 
         <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
@@ -269,7 +301,7 @@ function DailyPostCard({ item }) {
 function RecentPostCard({ item }) {
   return (
     <Link
-      to={`/posts/${item.slug}`}
+      to={contentPath(item)}
       className="group flex w-[290px] shrink-0 items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_4px_18px_rgba(18,39,82,.07)] transition hover:-translate-y-0.5 hover:shadow-md"
     >
       <Image item={item} className="h-20 w-24 shrink-0 rounded-xl" />
@@ -284,7 +316,7 @@ function RecentPostCard({ item }) {
         </h3>
 
         <p className="mt-1 text-xs text-slate-400">
-          {authorName(item)} · {dateText(item.created_at)}
+          {authorName(item)} · {dateText(item.published_at || item.created_at)}
         </p>
       </div>
     </Link>
@@ -300,7 +332,7 @@ function RecentPostCard({ item }) {
 function ArticleFeature({ item }) {
   return (
     <Link
-      to={`/posts/${item.slug}`}
+      to={contentPath(item)}
       className="group block min-w-0 overflow-hidden rounded-2xl bg-white shadow-[0_5px_22px_rgba(18,39,82,.08)] transition hover:-translate-y-1 hover:shadow-lg"
     >
       <Image item={item} className="h-56 w-full" />
@@ -315,12 +347,12 @@ function ArticleFeature({ item }) {
         </h3>
 
         <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">
-          {excerpt(item.content, 100)}
+          {excerpt(item.excerpt || item.content || item.body, 100)}
         </p>
 
         <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
           <span>
-            {authorName(item)} · {dateText(item.created_at)}
+            {authorName(item)} · {dateText(item.published_at || item.created_at)}
           </span>
 
           <span className="flex items-center gap-3">
@@ -349,7 +381,7 @@ function ArticleFeature({ item }) {
 function ArticleMini({ item }) {
   return (
     <Link
-      to={`/posts/${item.slug}`}
+      to={contentPath(item)}
       className="group flex min-w-0 items-center gap-3 rounded-xl bg-white p-2.5 shadow-[0_3px_14px_rgba(18,39,82,.06)] transition hover:shadow-md"
     >
       <Image
@@ -363,7 +395,7 @@ function ArticleMini({ item }) {
         </h4>
 
         <p className="mt-1 truncate text-xs text-slate-400">
-          {authorName(item)} · {dateText(item.created_at)}
+          {authorName(item)} · {dateText(item.published_at || item.created_at)}
         </p>
 
         <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
@@ -378,9 +410,6 @@ function ArticleMini({ item }) {
 /*
 |--------------------------------------------------------------------------
 | Subject card
-|--------------------------------------------------------------------------
-| Square: vertical subject card.
-| Rectangle: horizontal subject card.
 |--------------------------------------------------------------------------
 */
 
@@ -473,17 +502,11 @@ export default function Homepage() {
     setError("");
 
     const responses = await Promise.allSettled([
-      api.get("/posts/", {
+      api.get("/discovery/unified/", {
         params: {
-          ordering: "-created_at",
-          page_size: 100,
-        },
-      }),
-
-      api.get("/dailypost/", {
-        params: {
-          ordering: "-created_at",
-          page_size: 30,
+          ordering: "newest",
+          page: 1,
+          page_size: 50,
         },
       }),
 
@@ -495,15 +518,30 @@ export default function Homepage() {
     ]);
 
     if (responses[0].status === "fulfilled") {
-      setPosts(asList(responses[0].value.data));
+      const allContent = asList(responses[0].value.data);
+
+      /*
+       * New daily content + old daily posts.
+       */
+
+      const daily = allContent.filter((item) =>
+        ["daily", "legacy_daily"].includes(item.content_type)
+      );
+
+      /*
+       * New blogs, new posts and old legacy posts.
+       */
+
+      const articles = allContent.filter((item) =>
+        ["blog", "post", "legacy_post"].includes(item.content_type)
+      );
+
+      setDailyPosts(daily);
+      setPosts(articles);
     }
 
     if (responses[1].status === "fulfilled") {
-      setDailyPosts(asList(responses[1].value.data));
-    }
-
-    if (responses[2].status === "fulfilled") {
-      setSubjects(asList(responses[2].value.data));
+      setSubjects(asList(responses[1].value.data));
     }
 
     if (responses.every((response) => response.status === "rejected")) {
@@ -529,8 +567,8 @@ export default function Homepage() {
     return [...posts]
       .sort(
         (a, b) =>
-          new Date(b.created_at || 0) -
-          new Date(a.created_at || 0)
+          new Date(b.published_at || b.created_at || 0) -
+          new Date(a.published_at || a.created_at || 0)
       )
       .slice(0, 12);
   }, [posts]);
@@ -547,8 +585,8 @@ export default function Homepage() {
     [...posts]
       .sort(
         (a, b) =>
-          new Date(b.created_at || 0) -
-          new Date(a.created_at || 0)
+          new Date(b.published_at || b.created_at || 0) -
+          new Date(a.published_at || a.created_at || 0)
       )
       .forEach((post) => {
         const key = categoryKey(post);
@@ -628,9 +666,7 @@ export default function Homepage() {
       onTouchStart={touchStart}
       onTouchEnd={touchEnd}
     >
-      {/* =========================================================
-          MAIN HOMEPAGE NAVIGATION
-      ========================================================= */}
+      {/* MAIN HOMEPAGE NAVIGATION */}
 
       <div className="sticky top-0 z-30 bg-[#f5f7fc]/95 px-4 backdrop-blur sm:px-6">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
@@ -678,9 +714,7 @@ export default function Homepage() {
         </div>
       </div>
 
-      {/* =========================================================
-          PAGE CONTENT
-      ========================================================= */}
+      {/* PAGE CONTENT */}
 
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9">
         {error && (
@@ -717,14 +751,6 @@ export default function Homepage() {
                     Short ideas and learning moments from the community.
                   </p>
                 </div>
-
-                {/*<Link
-                  to="/explore"
-                  className="flex items-center gap-1 text-sm font-bold text-[#3458dc]"
-                >
-                  See all
-                  <ChevronRight size={16} />
-                </Link>*/}
               </div>
 
               {loading ? (
@@ -767,14 +793,6 @@ export default function Homepage() {
                     The latest educational articles.
                   </p>
                 </div>
-
-                {/*<Link
-                  to="/explore"
-                  className="flex items-center gap-1 text-sm font-bold text-[#3458dc]"
-                >
-                  More articles
-                  <ChevronRight size={16} />
-                </Link>*/}
               </div>
 
               {loading ? (
@@ -898,8 +916,6 @@ export default function Homepage() {
                     className="w-full bg-transparent text-sm outline-none"
                   />
                 </label>
-
-                {/* Shape switcher appears ONLY in Library */}
 
                 <ShapeToggle
                   shape={shape}
