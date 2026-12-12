@@ -10,7 +10,6 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from rest_framework import generics
 from rest_framework.filters import SearchFilter, OrderingFilter
-from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -38,9 +37,16 @@ from .models import (
     Topic,
     NoteProgress,
     NoteReadingHistory,
+    PostBookmark,
 )
 
+from rest_framework.permissions import (
+    AllowAny,
+    IsAuthenticated,
+    IsAuthenticatedOrReadOnly,
+)
 
+from rest_framework.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -824,6 +830,10 @@ class CommentListCreate(generics.ListCreateAPIView):
 
     serializer_class = CommentSerializer
 
+    permission_classes = [
+        IsAuthenticatedOrReadOnly
+    ]
+
     def get_queryset(self):
 
         slug = self.kwargs["slug"]
@@ -836,22 +846,81 @@ class CommentListCreate(generics.ListCreateAPIView):
         return Comment.objects.filter(
             post=post,
             parent__isnull=True
+        ).select_related(
+            "user"
         ).order_by("-created_at")
 
     def perform_create(self, serializer):
 
-        slug = self.kwargs["slug"]
+        post = get_object_or_404(
+            Post,
+            slug=self.kwargs["slug"]
+        )
+
+        user = self.request.user
+
+        parent = serializer.validated_data.get("parent")
+
+        if parent and parent.post_id != post.id:
+            raise ValidationError({
+                "parent": "This comment does not belong to this post."
+            })
+
+        display_name = user.username
+
+        try:
+            profile = user.community_profile
+
+            if profile.display_name:
+                display_name = profile.display_name
+
+        except Exception:
+            pass
+
+        serializer.save(
+            post=post,
+            user=user,
+            name=display_name,
+            email=""
+        )
+        
+        
+class PostBookmarkView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def post(self, request, slug):
 
         post = get_object_or_404(
             Post,
             slug=slug
         )
 
-        serializer.save(
+        bookmark = PostBookmark.objects.filter(
+            user=request.user,
+            post=post
+        ).first()
+
+        if bookmark:
+
+            bookmark.delete()
+
+            return Response({
+                "bookmarked": False,
+                "message": "Bookmark removed."
+            })
+
+        PostBookmark.objects.create(
+            user=request.user,
             post=post
         )
 
-
+        return Response({
+            "bookmarked": True,
+            "message": "Post bookmarked successfully."
+        })
 # ==========================================
 # LEARNING: OPEN LESSON
 # ==========================================

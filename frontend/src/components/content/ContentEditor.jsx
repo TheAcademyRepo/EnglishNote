@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import publishing from "../../services/publishing";
 import discovery from "../../services/discovery";
 import { useAuth } from "../../context/AuthContext";
+import RichTextEditor from "../editor/RichTextEditor";
 
 const INITIAL_FORM = {
     content_type: "blog",
@@ -350,15 +351,7 @@ export default function ContentEditor() {
                     Main Content
                 </label>
 
-                <textarea
-                    name="body"
-                    value={form.body}
-                    onChange={handleChange}
-                    rows={14}
-                    placeholder="Write your article or educational content..."
-                    required
-                    className="w-full rounded-lg border p-3"
-                />
+                <RichTextEditor value={form.body} onChange={body => setForm(current => ({ ...current, body }))} minHeight={500} placeholder="Write your article or educational content..." />
             </div>
 
             {/* Submission Notice */}

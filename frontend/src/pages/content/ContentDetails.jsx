@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import DOMPurify from "dompurify";
 
@@ -22,6 +22,7 @@ import {
 export default function ContentDetails() {
 
     const { slug } = useParams();
+    const navigate = useNavigate();
 
     const { isAuthenticated } = useAuth();
 
@@ -62,6 +63,17 @@ export default function ContentDetails() {
                 const data = await publishing.publicDetail(slug);
 
                 if (!active) return;
+
+                // Daily content must use the same public detail experience as
+                // legacy DailyPosts. Keep /content/:slug working for old links
+                // by redirecting only after the content type is confirmed.
+                if (data.content_type === "daily") {
+                    navigate(
+                        `/daily-posts/${encodeURIComponent(data.slug || slug)}?source=publishing`,
+                        { replace: true }
+                    );
+                    return;
+                }
 
                 setItem(data);
 
@@ -127,8 +139,29 @@ export default function ContentDetails() {
             active = false;
         };
 
-    }, [slug]);
+    }, [slug, navigate]);
 
+
+    // Apply publication-specific search metadata while this page is active.
+    useEffect(() => {
+        if (!item) return undefined;
+        const previousTitle = document.title;
+        const descriptionTag = document.querySelector('meta[name="description"]');
+        const previousDescription = descriptionTag?.getAttribute("content") || "";
+        const meta = descriptionTag || document.createElement("meta");
+        if (!descriptionTag) {
+            meta.setAttribute("name", "description");
+            document.head.appendChild(meta);
+        }
+        document.title = item.seo_title || item.title || previousTitle;
+        meta.setAttribute("content", item.seo_description || item.excerpt || previousDescription);
+        return () => {
+            document.title = previousTitle;
+            if (previousDescription) meta.setAttribute("content", previousDescription);
+            else if (!descriptionTag) meta.remove();
+            else meta.removeAttribute("content");
+        };
+    }, [item]);
 
     // LIKE / UNLIKE
     const handleLike = async () => {

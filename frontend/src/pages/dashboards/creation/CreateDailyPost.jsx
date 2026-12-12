@@ -1,2 +1,5 @@
-import PublishingContentForm from "./PublishingContentForm";
-export default function CreateDailyPost() { return <PublishingContentForm kind="daily" />; }
+import IndependentCreationForm from "./IndependentCreationForm";
+
+export default function CreateDailyPost() {
+  return <IndependentCreationForm kind="daily" />;
+}

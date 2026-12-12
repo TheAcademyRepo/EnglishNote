@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     MyProfileView,
+    PeopleDirectoryView,
     PublicProfileView,
     FollowToggleView,
     FollowersListView,
@@ -14,6 +15,8 @@ from .views import (
 
 
 urlpatterns = [
+
+    path("people/", PeopleDirectoryView.as_view(), name="people-directory"),
 
     # Personal profile
     path(

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import {
     FileText,
@@ -85,6 +85,7 @@ function StatusBadge({ status }) {
 
 export default function ContentManagementPage() {
     const { user } = useAuth();
+    const [searchParams] = useSearchParams();
 
     const role = user?.role;
 
@@ -100,7 +101,10 @@ export default function ContentManagementPage() {
 
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
-    const [typeFilter, setTypeFilter] = useState("all");
+    const initialType = searchParams.get("type");
+    const [typeFilter, setTypeFilter] = useState(
+        TYPE_OPTIONS.includes(initialType) ? initialType : "all"
+    );
 
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);

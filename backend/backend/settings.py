@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "corsheaders",
 
     "app",
+    "academy.apps.AcademyConfig",
     "security",
     "account_security",
     "publishing",
@@ -396,24 +397,266 @@ USE_X_FORWARDED_HOST = True
 
 CKEDITOR_5_CONFIGS = {
     "default": {
-        "toolbar": [
-            "heading",
-            "|",
-            "bold",
-            "italic",
-            "link",
-            "bulletedList",
-            "numberedList",
-            "blockQuote",
-            "imageUpload",
-            "insertTable",
-            "undo",
-            "redo",
-        ],
+        "toolbar": {
+            "items": [
+                # Text formatting
+                "heading",
+                "|",
+                "fontFamily",
+                "fontSize",
+                "fontColor",
+                "fontBackgroundColor",
+                "|",
+
+                # Basic formatting
+                "bold",
+                "italic",
+                "underline",
+                "strikethrough",
+                "subscript",
+                "superscript",
+                "highlight",
+                "removeFormat",
+                "|",
+
+                # Paragraph formatting
+                "alignment",
+                "outdent",
+                "indent",
+                "|",
+
+                # Lists
+                "bulletedList",
+                "numberedList",
+                "todoList",
+                "|",
+
+                # Insert content
+                "link",
+                "imageUpload",
+                "insertTable",
+                "mediaEmbed",
+                "blockQuote",
+                "horizontalLine",
+                "pageBreak",
+                "|",
+
+                # Code and advanced editing
+                "code",
+                "codeBlock",
+                "specialCharacters",
+                "findAndReplace",
+                "sourceEditing",
+                "showBlocks",
+                "|",
+
+                # History
+                "undo",
+                "redo",
+            ],
+            "shouldNotGroupWhenFull": False,
+        },
+
+        "image": {
+            "toolbar": [
+                "imageTextAlternative",
+                "toggleImageCaption",
+                "imageStyle:inline",
+                "imageStyle:block",
+                "imageStyle:side",
+                "resizeImage",
+            ],
+        },
+
+        "table": {
+            "contentToolbar": [
+                "tableColumn",
+                "tableRow",
+                "mergeTableCells",
+                "tableProperties",
+                "tableCellProperties",
+            ],
+        },
+
+        "fontSize": {
+            "options": [
+                9,
+                11,
+                13,
+                "default",
+                17,
+                19,
+                21,
+                25,
+                29,
+                35,
+            ],
+        },
+
+        "fontFamily": {
+            "options": [
+                "default",
+                "Arial",
+                "Georgia",
+                "Times New Roman",
+                "Verdana",
+                "Trebuchet MS",
+            ],
+        },
+
+        "fontColor": {
+            "colors": [
+                {
+                    "color": "#000000",
+                    "label": "Black",
+                },
+                {
+                    "color": "#434343",
+                    "label": "Dark Gray",
+                },
+                {
+                    "color": "#1C4587",
+                    "label": "Dark Blue",
+                },
+                {
+                    "color": "#1155CC",
+                    "label": "Blue",
+                },
+                {
+                    "color": "#38761D",
+                    "label": "Green",
+                },
+                {
+                    "color": "#BF9000",
+                    "label": "Gold",
+                },
+                {
+                    "color": "#CC0000",
+                    "label": "Red",
+                },
+            ],
+        },
+
+        "fontBackgroundColor": {
+            "colors": [
+                {
+                    "color": "#FFFF00",
+                    "label": "Yellow",
+                },
+                {
+                    "color": "#D9EAD3",
+                    "label": "Light Green",
+                },
+                {
+                    "color": "#CFE2F3",
+                    "label": "Light Blue",
+                },
+                {
+                    "color": "#FCE5CD",
+                    "label": "Light Orange",
+                },
+                {
+                    "color": "#F4CCCC",
+                    "label": "Light Red",
+                },
+            ],
+        },
+
+        "heading": {
+            "options": [
+                {
+                    "model": "paragraph",
+                    "title": "Paragraph",
+                    "class": "ck-heading_paragraph",
+                },
+                {
+                    "model": "heading1",
+                    "view": "h1",
+                    "title": "Heading 1",
+                    "class": "ck-heading_heading1",
+                },
+                {
+                    "model": "heading2",
+                    "view": "h2",
+                    "title": "Heading 2",
+                    "class": "ck-heading_heading2",
+                },
+                {
+                    "model": "heading3",
+                    "view": "h3",
+                    "title": "Heading 3",
+                    "class": "ck-heading_heading3",
+                },
+                {
+                    "model": "heading4",
+                    "view": "h4",
+                    "title": "Heading 4",
+                    "class": "ck-heading_heading4",
+                },
+            ],
+        },
+
+        "alignment": {
+            "options": [
+                "left",
+                "center",
+                "right",
+                "justify",
+            ],
+        },
+
+        "codeBlock": {
+            "languages": [
+                {
+                    "language": "plaintext",
+                    "label": "Plain text",
+                },
+                {
+                    "language": "python",
+                    "label": "Python",
+                },
+                {
+                    "language": "javascript",
+                    "label": "JavaScript",
+                },
+                {
+                    "language": "typescript",
+                    "label": "TypeScript",
+                },
+                {
+                    "language": "html",
+                    "label": "HTML",
+                },
+                {
+                    "language": "css",
+                    "label": "CSS",
+                },
+                {
+                    "language": "json",
+                    "label": "JSON",
+                },
+                {
+                    "language": "bash",
+                    "label": "Bash",
+                },
+                {
+                    "language": "sql",
+                    "label": "SQL",
+                },
+            ],
+        },
+
+        "mediaEmbed": {
+            "previewsInData": True,
+        },
+
+        "language": "en",
+
+        "height": 500,
     },
 }
 
-
+CKEDITOR_5_CUSTOM_CSS = "/static/app/css/englishnote-editor.css"
 # =========================================================
 # PRODUCTION SECURITY
 # =========================================================

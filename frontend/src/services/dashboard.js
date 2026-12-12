@@ -20,6 +20,13 @@ const dashboard = {
         return response.data;
     },
 
+    authorAnalytics: async (days = 30) => {
+        const response = await api.get("/dashboard/author-analytics/", {
+            params: { days },
+        });
+        return response.data;
+    },
+
     activityLogs: async (params = {}) => {
 
         const response = await api.get(

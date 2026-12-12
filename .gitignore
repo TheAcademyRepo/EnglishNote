@@ -33,3 +33,5 @@ logs/
 .vscode/
 .idea/
 .DS_Store
+# Keep safe configuration templates in source control
+!**/.env.example

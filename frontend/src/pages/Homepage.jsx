@@ -71,12 +71,14 @@ const dateText = (value) => {
 const contentPath = (item) => {
   if (item?.url) return item.url;
 
+  // Both the newer Publishing Daily content and legacy Dailypost records
+  // use one public detail page. The source query selects the correct API.
   if (item?.content_type === "daily") {
-    return `/content/${item.slug}`;
+    return `/daily-posts/${item.slug}?source=publishing`;
   }
 
   if (item?.content_type === "legacy_daily") {
-    return `/daily-posts/${item.slug}`;
+    return `/daily-posts/${item.slug}?source=legacy`;
   }
 
   if (item?.content_type === "legacy_post") {
@@ -268,11 +270,11 @@ function DailyPostCard({ item }) {
       <Image item={item} className="h-40 w-full" />
 
       <div className="p-4">
-        <h3 className="line-clamp-1 font-bold text-[#17284d]">
+        <h3 className="font-bold text-[#17284d]">
           {item.title}
         </h3>
 
-        <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500">
+        <p className="mt-1 line-clamp-2 text-[#17284d] min-h-10 text-sm leading-5 text-slate-500">
           {excerpt(item.excerpt || item.content || item.body, 95)}
         </p>
 
@@ -282,10 +284,7 @@ function DailyPostCard({ item }) {
             {item.likes ?? 0}
           </span>
 
-          <span className="flex items-center gap-1">
-            <MessageCircle size={14} />
-            Discuss
-          </span>
+          
         </div>
       </div>
     </Link>
@@ -351,9 +350,15 @@ function ArticleFeature({ item }) {
         </p>
 
         <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
-          <span>
-            {authorName(item)} · {dateText(item.published_at || item.created_at)}
-          </span>
+          <div className="flex justify-center items-center gap-2">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e9edff] text-xs font-bold text-[#33458e]">
+              {authorName(item).slice(0, 1).toUpperCase()}
+            </div>
+            <span>
+              {authorName(item)} · {dateText(item.published_at || item.created_at)}
+            </span>
+          </div>
+          
 
           <span className="flex items-center gap-3">
             <span className="flex items-center gap-1">
@@ -389,14 +394,24 @@ function ArticleMini({ item }) {
         className="h-[82px] w-[92px] shrink-0 rounded-lg"
       />
 
-      <div className="min-w-0">
+      <div className="min-w-0 grid">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-[#5367a4]">
+          {categoryName(item)}
+        </span>
         <h4 className="line-clamp-2 text-sm font-bold leading-5 text-[#17284d] group-hover:text-blue-700">
           {item.title}
         </h4>
 
-        <p className="mt-1 truncate text-xs text-slate-400">
+        <div className="flex justify-center items-center gap-1">
+          <div className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#e9edff] text-[0.70rem] font-bold text-[#33458e]">
+              {authorName(item).slice(0, 1).toUpperCase()}
+            </div>
+          <p className="truncate text-xs text-slate-400">
           {authorName(item)} · {dateText(item.published_at || item.created_at)}
         </p>
+        </div>
+
+        
 
         <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
           <Heart size={12} />
@@ -747,9 +762,9 @@ export default function Homepage() {
                     DailyPosts
                   </h2>
 
-                  <p className="mt-1 text-sm text-slate-500">
+                  {/*<p className="mt-1 text-sm text-slate-500">
                     Short ideas and learning moments from the community.
-                  </p>
+                  </p>*/}
                 </div>
               </div>
 
@@ -789,9 +804,9 @@ export default function Homepage() {
                     Recent Blog Posts
                   </h2>
 
-                  <p className="mt-1 text-sm text-slate-500">
+                  {/*<p className="mt-1 text-sm text-slate-500">
                     The latest educational articles.
-                  </p>
+                  </p>*/}
                 </div>
               </div>
 
@@ -827,12 +842,12 @@ export default function Homepage() {
             <section>
               <div className="mb-5">
                 <h2 className="text-xl font-extrabold sm:text-2xl">
-                  Explore articles by category
+                  Explore category
                 </h2>
 
-                <p className="mt-1 text-sm text-slate-500">
+                {/*<p className="mt-1 text-sm text-slate-500">
                   Discover educational articles grouped by their categories.
-                </p>
+                </p>*/}
               </div>
 
               {loading ? (

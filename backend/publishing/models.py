@@ -49,6 +49,18 @@ class ContentItem(models.Model):
         blank=True
     )
 
+    seo_title = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Optional search-engine title. Falls back to the content title when empty.",
+    )
+
+    seo_description = models.CharField(
+        max_length=320,
+        blank=True,
+        help_text="Optional search-engine description.",
+    )
+
     body = models.TextField()
 
     image = models.ImageField(
@@ -155,6 +167,24 @@ class ContentItem(models.Model):
     def __str__(self):
 
         return self.title
+
+
+class ContentViewEvent(models.Model):
+    """A privacy-minimal timestamp for a deduplicated content view session."""
+
+    content = models.ForeignKey(
+        ContentItem,
+        on_delete=models.CASCADE,
+        related_name="view_events",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["content", "created_at"])]
+
+    def __str__(self):
+        return f"View: {self.content.title}"
 
 
 class ContentReview(models.Model):

@@ -38,23 +38,23 @@ export default function DashboardRouter() {
         return <Navigate to="/login" replace />;
     }
 
-    // Students use the main EnglishNote website navigation only.
-    // Do not wrap their dashboard in DashboardLayout: that wrapper adds
-    // the duplicate sidebar, workspace breadcrumb, page title and profile bar.
-    if (role === "student") {
-        return <StudentDashboard />;
-    }
+    // Students use the main website navigation.
+    // Students use the main website navigation only.
+if (role === "student") {
+    return <StudentDashboard />;
+}
 
-    // Keep the existing role-specific dashboard navigation for staff roles.
-    const [title, subtitle] = getDashboardTitle(role);
+// All staff roles use DashboardLayout.
+// DashboardLayout itself will hide the sidebar for Authors.
+const [title, subtitle] = getDashboardTitle(role);
 
-    return (
-        <DashboardLayout
-            title={title}
-            subtitle={subtitle}
-            navigation={getDashboardNavigation(role)}
-        >
-            <DashboardContent />
-        </DashboardLayout>
-    );
+return (
+    <DashboardLayout
+        title={title}
+        subtitle={subtitle}
+        navigation={getDashboardNavigation(role)}
+    >
+        <DashboardContent />
+    </DashboardLayout>
+);
 }

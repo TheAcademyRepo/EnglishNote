@@ -15,6 +15,7 @@ from .models import (
     NoteProgress,
     NoteReadingHistory,
     Dailypost,
+    PostBookmark,
 )
 User = get_user_model()
 
@@ -135,7 +136,6 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 
-
 class PostSerializer(serializers.ModelSerializer):
 
     category_id = serializers.IntegerField(
@@ -158,6 +158,16 @@ class PostSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    author_display_name = serializers.SerializerMethodField()
+
+    author_avatar = serializers.SerializerMethodField()
+
+    author_role = serializers.SerializerMethodField()
+
+    is_bookmarked = serializers.SerializerMethodField()
+
+    bookmarks_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Post
 
@@ -172,10 +182,15 @@ class PostSerializer(serializers.ModelSerializer):
             "category_slug",
             "author",
             "author_username",
+            "author_display_name",
+            "author_avatar",
+            "author_role",
             "created_at",
             "image",
             "views",
             "likes",
+            "is_bookmarked",
+            "bookmarks_count",
         ]
 
         read_only_fields = [
@@ -183,10 +198,91 @@ class PostSerializer(serializers.ModelSerializer):
             "slug",
             "author",
             "author_username",
+            "author_display_name",
+            "author_avatar",
+            "author_role",
             "created_at",
             "views",
             "likes",
+            "is_bookmarked",
+            "bookmarks_count",
         ]
+
+    def get_author_display_name(self, obj):
+
+        if not obj.author:
+            return "EnglishNote"
+
+        try:
+            profile = obj.author.community_profile
+
+            if profile.display_name:
+                return profile.display_name
+
+        except Exception:
+            pass
+
+        return obj.author.username
+
+    def get_author_avatar(self, obj):
+
+        if not obj.author:
+            return None
+
+        try:
+            profile = obj.author.community_profile
+
+            if profile.avatar:
+                request = self.context.get("request")
+
+                url = profile.avatar.url
+
+                return (
+                    request.build_absolute_uri(url)
+                    if request else url
+                )
+
+        except Exception:
+            pass
+
+        try:
+            profile = obj.author.profile
+
+            if profile.avatar_url:
+                return profile.avatar_url
+
+        except Exception:
+            pass
+
+        return None
+
+    def get_author_role(self, obj):
+
+        if not obj.author:
+            return "EnglishNote"
+
+        try:
+            return obj.author.role_assignment.get_role_display()
+
+        except Exception:
+            return "Member"
+
+    def get_is_bookmarked(self, obj):
+
+        request = self.context.get("request")
+
+        if not request or not request.user.is_authenticated:
+            return False
+
+        return PostBookmark.objects.filter(
+            post=obj,
+            user=request.user
+        ).exists()
+
+    def get_bookmarks_count(self, obj):
+
+        return obj.bookmarks.count()
+
 
 
 class NoteSerializer(serializers.ModelSerializer):
@@ -419,17 +515,35 @@ class DailypostSerializer(serializers.ModelSerializer):
             "views",
             "likes",
         ]
+
+
 class CommentSerializer(serializers.ModelSerializer):
+
+    username = serializers.SerializerMethodField()
+
+    display_name = serializers.SerializerMethodField()
+
+    avatar = serializers.SerializerMethodField()
+
+    role = serializers.SerializerMethodField()
+
     replies = serializers.SerializerMethodField()
 
     class Meta:
+
         model = Comment
+
         fields = [
             "id",
             "post",
+            "user",
             "parent",
             "name",
             "email",
+            "username",
+            "display_name",
+            "avatar",
+            "role",
             "content",
             "created_at",
             "replies",
@@ -438,20 +552,92 @@ class CommentSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "post",
+            "user",
+            "name",
+            "email",
+            "username",
+            "display_name",
+            "avatar",
+            "role",
             "created_at",
             "replies",
         ]
 
+    def get_username(self, obj):
+
+        if obj.user:
+            return obj.user.username
+
+        return obj.name
+
+    def get_display_name(self, obj):
+
+        if not obj.user:
+            return obj.name
+
+        try:
+            profile = obj.user.community_profile
+
+            if profile.display_name:
+                return profile.display_name
+
+        except Exception:
+            pass
+
+        return obj.user.username
+
+    def get_avatar(self, obj):
+
+        if not obj.user:
+            return None
+
+        try:
+            profile = obj.user.community_profile
+
+            if profile.avatar:
+                request = self.context.get("request")
+
+                url = profile.avatar.url
+
+                return (
+                    request.build_absolute_uri(url)
+                    if request else url
+                )
+
+        except Exception:
+            pass
+
+        try:
+            profile = obj.user.profile
+
+            if profile.avatar_url:
+                return profile.avatar_url
+
+        except Exception:
+            pass
+
+        return None
+
+    def get_role(self, obj):
+
+        if not obj.user:
+            return "Guest"
+
+        try:
+            return obj.user.role_assignment.get_role_display()
+
+        except Exception:
+            return "Member"
+
     def get_replies(self, obj):
+
         replies = obj.replies.all().order_by("created_at")
+
         return CommentSerializer(
             replies,
-            many=True
+            many=True,
+            context=self.context
         ).data
-
-
-
-
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
         write_only=True,

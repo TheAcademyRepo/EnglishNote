@@ -8,6 +8,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
 
     path("api/", include("app.urls")),
+    path("api/academy/", include("academy.urls")),
     path("ckeditor5/", include("django_ckeditor_5.urls")),
     path("api/security/", include("security.urls")),
     path("api/publishing/", include("publishing.urls")),

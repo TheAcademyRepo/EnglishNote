@@ -8,7 +8,7 @@ from app.models import Category
 from app.role_models import RoleAssignment
 from app.roles import UserRole
 
-from .models import ContentItem
+from .models import ContentItem, ContentViewEvent
 
 
 User = get_user_model()
@@ -104,3 +104,48 @@ class PublishingTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
+    def test_author_can_save_new_content_as_a_draft(self):
+        self.client.force_authenticate(user=self.author)
+
+        response = self.client.post(
+            "/api/publishing/manage/",
+            {
+                "content_type": "blog",
+                "title": "Draft article",
+                "body": "This article should remain private until published.",
+                "save_as_draft": True,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], ContentItem.Status.DRAFT)
+        self.assertIsNone(response.data["published_at"])
+
+    def test_author_publishes_immediately_when_draft_mode_is_not_requested(self):
+        self.client.force_authenticate(user=self.author)
+
+        response = self.client.post(
+            "/api/publishing/manage/",
+            {
+                "content_type": "blog",
+                "title": "Published article",
+                "body": "This article should be published immediately.",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], ContentItem.Status.PUBLISHED)
+        self.assertIsNotNone(response.data["published_at"])
+
+    def test_view_counter_records_one_timestamped_event_per_session(self):
+        first = self.client.post(f"/api/publishing/{self.content.id}/view/")
+        second = self.client.post(f"/api/publishing/{self.content.id}/view/")
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(ContentViewEvent.objects.filter(content=self.content).count(), 1)
+        self.content.refresh_from_db()
+        self.assertEqual(self.content.views, 1)

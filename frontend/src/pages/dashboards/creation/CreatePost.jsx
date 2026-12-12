@@ -1,2 +1,5 @@
-import PublishingContentForm from "./PublishingContentForm";
-export default function CreatePost() { return <PublishingContentForm kind="post" />; }
+import IndependentCreationForm from "./IndependentCreationForm";
+
+export default function CreatePost() {
+  return <IndependentCreationForm kind="post" />;
+}

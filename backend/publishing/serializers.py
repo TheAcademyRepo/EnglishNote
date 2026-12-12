@@ -1,9 +1,12 @@
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 
 from .models import ContentItem, ContentReview, ContentVersion
 
 
 class ContentItemSerializer(serializers.ModelSerializer):
+
+    save_as_draft = serializers.BooleanField(write_only=True, required=False)
 
     author_username = serializers.CharField(
         source="author.username",
@@ -27,9 +30,12 @@ class ContentItemSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "content_type",
+            "save_as_draft",
             "title",
             "slug",
             "excerpt",
+            "seo_title",
+            "seo_description",
             "body",
             "image",
             "author",
@@ -80,7 +86,7 @@ class ContentItemSerializer(serializers.ModelSerializer):
                 "super_administrator",
             ]:
 
-                raise serializers.ValidationError(
+                raise PermissionDenied(
                     "You are not permitted to create daily posts."
                 )
 
@@ -96,7 +102,7 @@ class ContentItemSerializer(serializers.ModelSerializer):
                 "super_administrator",
             ]:
 
-                raise serializers.ValidationError(
+                raise PermissionDenied(
                     "You are not permitted to create this content."
                 )
 

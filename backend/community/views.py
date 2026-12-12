@@ -11,6 +11,7 @@ from rest_framework import (
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.pagination import PageNumberPagination
 
 from publishing.models import ContentItem
 
@@ -20,6 +21,7 @@ from .models import CommunityProfile, Follow
 from .serializers import (
     CommunityProfileSerializer,
     UserSummarySerializer,
+    PeopleDirectorySerializer,
 )
 
 User = get_user_model()
@@ -35,10 +37,12 @@ class MyProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
 
-        profile, created = CommunityProfile.objects.get_or_create(
-            user=self.request.user
-        )
+        assignment = getattr(self.request.user, "role_assignment", None)
+        if not assignment or assignment.role == "student":
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Student profiles are managed separately.")
 
+        profile, created = CommunityProfile.objects.get_or_create(user=self.request.user)
         return profile
 
 
@@ -59,10 +63,68 @@ class PublicProfileView(generics.RetrieveAPIView):
             username=self.kwargs["username"]
         )
 
-        return get_object_or_404(
-            CommunityProfile,
-            user=user
+        assignment = getattr(user, "role_assignment", None)
+        if not assignment or assignment.role not in CREATOR_ROLES:
+            from rest_framework.exceptions import NotFound
+            raise NotFound("This profile is not available.")
+        profile, created = CommunityProfile.objects.get_or_create(user=user)
+        return profile
+
+
+CREATOR_ROLES = (
+    "contributor",
+    "author",
+    "editor",
+    "administrator",
+    "super_administrator",
+)
+
+
+class PeopleDirectoryPagination(PageNumberPagination):
+    page_size = 12
+    page_size_query_param = "page_size"
+    max_page_size = 48
+
+
+class PeopleDirectoryView(generics.ListAPIView):
+    """Public directory containing active non-student creator/staff accounts."""
+    serializer_class = PeopleDirectorySerializer
+    permission_classes = [permissions.AllowAny]
+    pagination_class = PeopleDirectoryPagination
+
+    def get_queryset(self):
+        queryset = User.objects.filter(
+            is_active=True,
+            role_assignment__role__in=CREATOR_ROLES,
+        ).select_related(
+            "role_assignment", "community_profile"
+        ).annotate(
+            directory_followers_count=Count("follower_relationships", distinct=True)
         )
+
+        search = self.request.query_params.get("q", "").strip()
+        if search:
+            queryset = queryset.filter(
+                Q(username__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+                | Q(community_profile__display_name__icontains=search)
+                | Q(community_profile__bio__icontains=search)
+            )
+
+        role = self.request.query_params.get("role", "").strip()
+        if role in CREATOR_ROLES:
+            queryset = queryset.filter(role_assignment__role=role)
+
+        ordering = self.request.query_params.get("ordering", "newest")
+        if ordering == "most_followed":
+            queryset = queryset.order_by("-directory_followers_count", "username")
+        elif ordering == "alphabetical":
+            queryset = queryset.order_by("first_name", "last_name", "username")
+        else:
+            queryset = queryset.order_by("-date_joined", "-id")
+
+        return queryset
 
 
 class FollowToggleView(APIView):
@@ -83,6 +145,13 @@ class FollowToggleView(APIView):
             return Response(
                 {"error": "You cannot follow yourself."},
                 status=status.HTTP_400_BAD_REQUEST
+            )
+
+        target_assignment = getattr(target, "role_assignment", None)
+        if not target_assignment or target_assignment.role not in CREATOR_ROLES:
+            return Response(
+                {"error": "This member is not available in the creator directory."},
+                status=status.HTTP_404_NOT_FOUND
             )
 
         with transaction.atomic():
@@ -172,7 +241,8 @@ class AuthorContentView(generics.ListAPIView):
 
         user = get_object_or_404(
             User,
-            username=self.kwargs["username"]
+            username=self.kwargs["username"],
+            role_assignment__role__in=CREATOR_ROLES,
         )
 
         return ContentItem.objects.filter(
@@ -203,7 +273,8 @@ class AuthorStatisticsView(APIView):
 
         author = get_object_or_404(
             User,
-            username=username
+            username=username,
+            role_assignment__role__in=CREATOR_ROLES,
         )
 
         published = ContentItem.objects.filter(

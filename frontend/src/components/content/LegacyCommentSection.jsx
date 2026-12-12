@@ -1,26 +1,242 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+
+import {
+    MessageCircle,
+    Send,
+    CornerDownRight,
+    UserRound,
+} from "lucide-react";
 
 import content from "../../services/content";
+
+
+function formatCommentDate(date) {
+
+    if (!date) return "";
+
+    return new Date(date).toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+    });
+
+}
+
+
+function Avatar({ src, name }) {
+
+    return (
+
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-blue-800">
+
+            {src ? (
+
+                <img
+                    src={src}
+                    alt={name || "User"}
+                    className="h-full w-full object-cover"
+                />
+
+            ) : (
+
+                <span className="font-bold">
+                    {name?.charAt(0)?.toUpperCase() || "U"}
+                </span>
+
+            )}
+
+        </div>
+
+    );
+
+}
+
+
+function CommentItem({
+    comment,
+    user,
+    onReply,
+}) {
+
+    const [replying, setReplying] = useState(false);
+
+    const [replyText, setReplyText] = useState("");
+
+    const [submitting, setSubmitting] = useState(false);
+
+    const [error, setError] = useState("");
+
+    const submitReply = async (event) => {
+
+        event.preventDefault();
+
+        if (!replyText.trim()) return;
+
+        setSubmitting(true);
+
+        setError("");
+
+        try {
+
+            await onReply(comment.id, replyText);
+
+            setReplyText("");
+
+            setReplying(false);
+
+        } catch (err) {
+
+            setError(
+                err.response?.data?.detail ||
+                "Unable to submit your reply."
+            );
+
+        } finally {
+
+            setSubmitting(false);
+
+        }
+
+    };
+
+
+    return (
+
+        <div className="flex gap-4">
+
+            <Avatar
+                src={comment.avatar}
+                name={comment.display_name || comment.name}
+            />
+
+            <div className="min-w-0 flex-1">
+
+                <div className="rounded-2xl bg-gray-50 p-5">
+
+                    <div className="flex flex-wrap items-center gap-2">
+
+                        <h4 className="font-bold text-slate-900">
+                            {comment.display_name || comment.name}
+                        </h4>
+
+                        {comment.role && (
+
+                            <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800">
+                                {comment.role}
+                            </span>
+
+                        )}
+
+                    </div>
+
+                    <p className="mt-1 text-xs text-gray-400">
+                        {formatCommentDate(comment.created_at)}
+                    </p>
+
+                    <p className="mt-4 whitespace-pre-wrap leading-7 text-gray-700">
+                        {comment.content}
+                    </p>
+
+                </div>
+
+
+                {user && (
+
+                    <button
+                        type="button"
+                        onClick={() => setReplying(!replying)}
+                        className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-900"
+                    >
+
+                        <CornerDownRight size={15} />
+
+                        Reply
+
+                    </button>
+
+                )}
+
+
+                {replying && (
+
+                    <form
+                        onSubmit={submitReply}
+                        className="mt-4"
+                    >
+
+                        <textarea
+                            value={replyText}
+                            onChange={(event) =>
+                                setReplyText(event.target.value)
+                            }
+                            placeholder="Write your reply..."
+                            rows={3}
+                            className="w-full rounded-xl border border-gray-200 p-4 outline-none focus:border-blue-500"
+                            required
+                        />
+
+                        {error && (
+
+                            <p className="mt-2 text-sm text-red-600">
+                                {error}
+                            </p>
+
+                        )}
+
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="mt-3 rounded-xl bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                        >
+
+                            {submitting ? "Sending..." : "Send Reply"}
+
+                        </button>
+
+                    </form>
+
+                )}
+
+
+                {comment.replies?.length > 0 && (
+
+                    <div className="mt-5 space-y-5 border-l-2 border-gray-100 pl-4 sm:pl-6">
+
+                        {comment.replies.map((reply) => (
+
+                            <CommentItem
+                                key={reply.id}
+                                comment={reply}
+                                user={user}
+                                onReply={onReply}
+                            />
+
+                        ))}
+
+                    </div>
+
+                )}
+
+            </div>
+
+        </div>
+
+    );
+
+}
 
 
 export default function LegacyCommentSection({ slug, user }) {
 
     const [comments, setComments] = useState([]);
 
-    const [form, setForm] = useState({
-        name: user?.username || "",
-        email: user?.email || "",
-        content: "",
-    });
+    const [message, setMessage] = useState("");
 
     const [loading, setLoading] = useState(true);
 
     const [submitting, setSubmitting] = useState(false);
 
     const [error, setError] = useState("");
-
-    const [success, setSuccess] = useState("");
-
 
     const loadComments = async () => {
 
@@ -34,7 +250,7 @@ export default function LegacyCommentSection({ slug, user }) {
                     : data.results || []
             );
 
-        } catch (err) {
+        } catch {
 
             setError("Unable to load comments.");
 
@@ -49,70 +265,37 @@ export default function LegacyCommentSection({ slug, user }) {
 
     useEffect(() => {
 
+        setLoading(true);
+
         loadComments();
 
     }, [slug]);
 
 
-    const handleChange = (e) => {
+    const submitComment = async (event) => {
 
-        setForm({
-            ...form,
-            [e.target.name]: e.target.value,
-        });
+        event.preventDefault();
 
-    };
-
-
-    const handleSubmit = async (e) => {
-
-        e.preventDefault();
-
-        setError("");
-
-        setSuccess("");
-
-        if (!form.content.trim()) {
-
-            setError("Please enter a comment.");
-
-            return;
-
-        }
-
-        if (!form.name.trim()) {
-
-            setError("Please enter your name.");
-
-            return;
-
-        }
+        if (!message.trim()) return;
 
         setSubmitting(true);
+
+        setError("");
 
         try {
 
             await content.createPostComment(slug, {
-                name: form.name,
-                email: form.email,
-                content: form.content,
+                content: message.trim(),
             });
 
-            setForm({
-                ...form,
-                content: "",
-            });
-
-            setSuccess("Your comment was submitted successfully.");
+            setMessage("");
 
             await loadComments();
 
         } catch (err) {
 
-            const data = err.response?.data;
-
             setError(
-                data?.detail ||
+                err.response?.data?.detail ||
                 "Unable to submit your comment."
             );
 
@@ -125,166 +308,184 @@ export default function LegacyCommentSection({ slug, user }) {
     };
 
 
+    const submitReply = async (parentId, replyText) => {
+
+        await content.createPostComment(slug, {
+            parent: parentId,
+            content: replyText,
+        });
+
+        await loadComments();
+
+    };
+
+
     return (
 
-        <section className="mt-14">
+        <section className="mt-16 pt-12">
 
-            <h2 className="text-2xl font-bold text-blue-950 mb-7">
-                Comments ({comments.length})
-            </h2>
+            <div className="mb-8">
 
+                <div className="flex items-center gap-3">
 
-            {/* COMMENT FORM */}
+                    <MessageCircle className="text-blue-800" size={25} />
 
-            <form
-                onSubmit={handleSubmit}
-                className="bg-gray-50 p-6 rounded-2xl mb-10"
-            >
-
-                <h3 className="font-semibold text-lg mb-5">
-                    Leave a Comment
-                </h3>
-
-
-                <div className="grid md:grid-cols-2 gap-4 mb-4">
-
-                    <input
-                        type="text"
-                        name="name"
-                        value={form.name}
-                        onChange={handleChange}
-                        placeholder="Your name"
-                        required
-                        className="border p-3 rounded-xl w-full"
-                    />
-
-                    <input
-                        type="email"
-                        name="email"
-                        value={form.email}
-                        onChange={handleChange}
-                        placeholder="Your email"
-                        className="border p-3 rounded-xl w-full"
-                    />
+                    <h2 className="text-2xl font-extrabold text-slate-950">
+                        Discussion
+                    </h2>
 
                 </div>
 
+                <p className="mt-2 text-sm text-gray-500">
+                    Share your thoughts and join the conversation.
+                </p>
 
-                <textarea
-                    name="content"
-                    value={form.content}
-                    onChange={handleChange}
-                    placeholder="Write your comment..."
-                    rows={5}
-                    required
-                    className="w-full border p-4 rounded-xl"
-                />
+            </div>
 
 
-                {error && (
+            {user ? (
 
-                    <p className="text-red-600 mt-3">
-                        {error}
-                    </p>
-
-                )}
-
-
-                {success && (
-
-                    <p className="text-green-600 mt-3">
-                        {success}
-                    </p>
-
-                )}
-
-
-                <button
-                    type="submit"
-                    disabled={submitting}
-                    className="mt-5 bg-blue-900 text-white px-6 py-3 rounded-xl disabled:opacity-50"
+                <form
+                    onSubmit={submitComment}
+                    className="mb-10 rounded-2xl bg-white p-5 shadow-sm sm:p-6"
                 >
 
-                    {submitting
-                        ? "Submitting..."
-                        : "Post Comment"
-                    }
+                    <div className="mb-4 flex items-center gap-3">
 
-                </button>
+                        <Avatar
+                            name={user.username}
+                        />
 
-            </form>
+                        <div>
+
+                            <p className="font-bold text-slate-900">
+                                {user.username}
+                            </p>
+
+                            {/*<p className="text-xs text-gray-500">
+                                Posting as your EnglishNote account
+                            </p> */}
+
+                        </div>
+
+                    </div>
 
 
-            {/* COMMENTS LIST */}
+                    <textarea
+                        value={message}
+                        onChange={(event) =>
+                            setMessage(event.target.value)
+                        }
+                        placeholder="What are your thoughts?"
+                        rows={4}
+                        className="w-full resize-y rounded-xl border border-gray-200 p-4 outline-none transition focus:border-blue-500"
+                        required
+                    />
 
-            {loading ? (
 
-                <p>Loading comments...</p>
+                    {error && (
 
-            ) : comments.length === 0 ? (
+                        <p className="mt-3 text-sm text-red-600">
+                            {error}
+                        </p>
 
-                <p className="text-gray-500">
-                    No comments yet. Be the first to comment!
-                </p>
+                    )}
+
+
+                    <div className="mt-4 flex justify-end">
+
+                        <button
+                            type="submit"
+                            disabled={submitting || !message.trim()}
+                            className="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-6 py-3 font-semibold text-white transition hover:bg-blue-800 disabled:opacity-50"
+                        >
+
+                            <Send size={16} />
+
+                            {submitting ? "Posting..." : "Post Comment"}
+
+                        </button>
+
+                    </div>
+
+                </form>
 
             ) : (
 
-                <div className="space-y-6">
+                <div className="mb-10 rounded-2xl border border-blue-100 bg-blue-50 p-6">
+
+                    <div className="flex items-center gap-3">
+
+                        <UserRound className="text-blue-800" />
+
+                        <h3 className="font-bold text-blue-950">
+                            Join the discussion
+                        </h3>
+
+                    </div>
+
+                    <p className="mt-2 text-sm leading-6 text-blue-900">
+                        Sign in to your EnglishNote account to comment and reply to other readers.
+                    </p>
+
+                    <Link
+                        to="/login"
+                        className="mt-4 inline-flex rounded-xl bg-blue-900 px-5 py-3 font-semibold text-white hover:bg-blue-800"
+                    >
+                        Sign In
+                    </Link>
+
+                </div>
+
+            )}
+
+
+            <div className="mb-6">
+
+                <h3 className="text-lg font-bold text-slate-900">
+                    {comments.length} Comments
+                </h3>
+
+            </div>
+
+
+            {loading ? (
+
+                <p className="py-8 text-center text-gray-500">
+                    Loading discussion...
+                </p>
+
+            ) : comments.length === 0 ? (
+
+                <div className="rounded-2xl bg-gray-50 p-10 text-center">
+
+                    <MessageCircle
+                        size={35}
+                        className="mx-auto text-gray-300"
+                    />
+
+                    <p className="mt-3 font-semibold text-gray-700">
+                        No comments yet.
+                    </p>
+
+                    <p className="mt-1 text-sm text-gray-500">
+                        Be the first to share your thoughts.
+                    </p>
+
+                </div>
+
+            ) : (
+
+                <div className="space-y-8">
 
                     {comments.map((comment) => (
 
-                        <div
+                        <CommentItem
                             key={comment.id}
-                            className="border-b pb-5"
-                        >
-
-                            <div className="flex justify-between flex-wrap gap-3">
-
-                                <h4 className="font-bold text-blue-950">
-                                    {comment.name}
-                                </h4>
-
-                                <span className="text-sm text-gray-400">
-                                    {new Date(
-                                        comment.created_at
-                                    ).toLocaleDateString()}
-                                </span>
-
-                            </div>
-
-
-                            <p className="text-gray-700 mt-3 leading-7">
-                                {comment.content}
-                            </p>
-
-
-                            {/* REPLIES */}
-
-                            {comment.replies?.length > 0 && (
-
-                                <div className="ml-6 mt-5 space-y-4 border-l-2 pl-5">
-
-                                    {comment.replies.map((reply) => (
-
-                                        <div key={reply.id}>
-
-                                            <p className="font-semibold">
-                                                {reply.name}
-                                            </p>
-
-                                            <p className="text-gray-600 mt-2">
-                                                {reply.content}
-                                            </p>
-
-                                        </div>
-
-                                    ))}
-
-                                </div>
-
-                            )}
-
-                        </div>
+                            comment={comment}
+                            user={user}
+                            onReply={submitReply}
+                        />
 
                     ))}
 

@@ -11,7 +11,7 @@ from rest_framework.exceptions import PermissionDenied, NotFound
 from app.roles import UserRole
 from app.role_permissions import get_user_role
 
-from .models import ContentItem, ContentReview, ContentVersion
+from .models import ContentItem, ContentReview, ContentVersion, ContentViewEvent
 from .serializers import (
     ContentItemSerializer,
     ContentReviewSerializer,
@@ -85,22 +85,20 @@ class ContentListCreateView(generics.ListCreateAPIView):
             )
 
         content_type = serializer.validated_data["content_type"]
+        save_as_draft = serializer.validated_data.pop("save_as_draft", False)
 
         if content_type == ContentItem.ContentType.DAILY and not can_publish(role):
             raise PermissionDenied(
                 "Only Authors and Administrators can create daily posts."
             )
 
-        if can_publish(role):
-
+        if can_publish(role) and not save_as_draft:
             serializer.save(
                 author=self.request.user,
                 status=ContentItem.Status.PUBLISHED,
                 published_at=timezone.now(),
             )
-
         else:
-
             serializer.save(
                 author=self.request.user,
                 status=ContentItem.Status.DRAFT,
@@ -517,11 +515,13 @@ class ContentViewCountView(APIView):
                 "detail": "View already recorded."
             })
 
-        ContentItem.objects.filter(
-            pk=content.id
-        ).update(
-            views=F("views") + 1
-        )
+        with transaction.atomic():
+            ContentItem.objects.filter(
+                pk=content.id
+            ).update(
+                views=F("views") + 1
+            )
+            ContentViewEvent.objects.create(content=content)
 
         request.session[session_key] = True
 

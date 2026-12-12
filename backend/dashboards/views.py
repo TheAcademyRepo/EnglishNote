@@ -1,5 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Q
+from datetime import datetime, time, timedelta
+from django.utils import timezone
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -18,10 +20,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from .models import AuditLog
 from .audit_serializers import AuditLogSerializer
-from .models import AuditLog
-
-from .serializers import AuditLogSerializer
-from publishing.models import ContentItem
+from publishing.models import ContentItem, ContentViewEvent
 
 from engagement.models import (
     Like,
@@ -40,6 +39,73 @@ from .serializers import (
 )
 
 User = get_user_model()
+
+
+class AuthorAnalyticsView(APIView):
+    """Return real, timestamp-backed engagement activity for the signed-in author."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        role = get_user_role(request.user)
+        if role not in [UserRole.AUTHOR, UserRole.ADMINISTRATOR, UserRole.SUPER_ADMINISTRATOR]:
+            raise PermissionDenied("Author analytics are not available for this account role.")
+
+        try:
+            days = int(request.query_params.get("days", 30))
+        except (TypeError, ValueError):
+            return Response({"detail": "The days parameter must be an integer."}, status=400)
+
+        if days not in [7, 30, 90, 365]:
+            return Response({"detail": "Choose an analytics range of 7, 30, 90, or 365 days."}, status=400)
+
+        today = timezone.localdate()
+        start_date = today - timedelta(days=days - 1)
+        start_at = timezone.make_aware(datetime.combine(start_date, time.min))
+        content_ids = ContentItem.objects.filter(author=request.user).values("id")
+
+        # View events are recorded from this release onward. Earlier views remain
+        # included in the lifetime counter but cannot be assigned to historical days.
+        event_sources = {
+            "views": ContentViewEvent.objects.filter(content_id__in=content_ids, created_at__gte=start_at).values_list("created_at", flat=True),
+            "likes": Like.objects.filter(content_id__in=content_ids, created_at__gte=start_at).values_list("created_at", flat=True),
+            "comments": Comment.objects.filter(content_id__in=content_ids, created_at__gte=start_at).values_list("created_at", flat=True),
+            "shares": Share.objects.filter(content_id__in=content_ids, created_at__gte=start_at).values_list("created_at", flat=True),
+            "bookmarks": Bookmark.objects.filter(content_id__in=content_ids, created_at__gte=start_at).values_list("created_at", flat=True),
+            "followers": Follow.objects.filter(following=request.user, created_at__gte=start_at).values_list("created_at", flat=True),
+        }
+
+        points = []
+        for offset in range(days):
+            day = start_date + timedelta(days=offset)
+            points.append({"date": day.isoformat(), "views": 0, "likes": 0, "comments": 0, "shares": 0, "bookmarks": 0, "followers": 0})
+        point_by_date = {point["date"]: point for point in points}
+
+        totals = {}
+        for metric, timestamps in event_sources.items():
+            total = 0
+            for timestamp in timestamps.iterator():
+                event_day = timezone.localtime(timestamp).date().isoformat()
+                if event_day in point_by_date:
+                    point_by_date[event_day][metric] += 1
+                    total += 1
+            totals[metric] = total
+
+        views_in_period = totals.get("views", 0)
+        lifetime_views = sum(ContentItem.objects.filter(author=request.user).values_list("views", flat=True))
+        first_tracked_view = ContentViewEvent.objects.filter(content__author=request.user).order_by("created_at").values_list("created_at", flat=True).first()
+        totals["views_in_period"] = views_in_period
+        totals["views"] = lifetime_views
+        return Response({
+            "range_days": days,
+            "start_date": start_date.isoformat(),
+            "end_date": today.isoformat(),
+            "series": points,
+            "totals": totals,
+            "views_history_available": True,
+            "views_history_start_date": timezone.localtime(first_tracked_view).date().isoformat() if first_tracked_view else None,
+            "views_history_note": "Daily view events are recorded from this release onward. The lifetime views total also includes views counted before event tracking was introduced.",
+        })
 
 
 # =========================================
@@ -183,6 +249,14 @@ class DashboardOverviewView(APIView):
                 ).count(),
 
                 "likes_on_content": Like.objects.filter(
+                    content__author=user
+                ).count(),
+
+                "shares_on_content": Share.objects.filter(
+                    content__author=user
+                ).count(),
+
+                "bookmarks_on_content": Bookmark.objects.filter(
                     content__author=user
                 ).count(),
 

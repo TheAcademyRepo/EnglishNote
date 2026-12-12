@@ -460,7 +460,8 @@ class DiscoveryFiltersView(APIView):
         # ---------------------------------------------
 
         categories = Category.objects.filter(
-            publishing_items__in=public_content
+            Q(posts__isnull=False)
+            | Q(publishing_items__in=public_content)
         ).distinct().values(
             "id",
             "name",

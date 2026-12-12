@@ -1,9 +1,8 @@
 import api from "./api";
 
 const content = {
-    // =====================================
+
     // SUBJECTS
-    // =====================================
 
     getSubjects: async (params = {}) => {
         const response = await api.get("/subjects/", {
@@ -13,9 +12,7 @@ const content = {
         return response.data;
     },
 
-    // =====================================
     // TOPICS
-    // =====================================
 
     getTopics: async (subjectId = null) => {
         const response = await api.get("/topics/", {
@@ -27,9 +24,7 @@ const content = {
         return response.data;
     },
 
-    // =====================================
     // NOTES
-    // =====================================
 
     getNotes: async (params = {}) => {
         const response = await api.get("/note/", {
@@ -39,9 +34,7 @@ const content = {
         return response.data;
     },
 
-    // =====================================
-    // BLOG POSTS
-    // =====================================
+    // POSTS
 
     getPosts: async (params = {}) => {
         const response = await api.get("/posts/", {
@@ -67,9 +60,15 @@ const content = {
         return response.data;
     },
 
-    // =====================================
+    bookmarkPost: async (slug) => {
+        const response = await api.post(
+            `/posts/${encodeURIComponent(slug)}/bookmark/`
+        );
+
+        return response.data;
+    },
+
     // COMMENTS
-    // =====================================
 
     getPostComments: async (slug) => {
         const response = await api.get(
@@ -88,9 +87,7 @@ const content = {
         return response.data;
     },
 
-    // =====================================
     // DAILY POSTS
-    // =====================================
 
     getDailyPosts: async (params = {}) => {
         const response = await api.get("/dailypost/", {
@@ -108,9 +105,7 @@ const content = {
         return response.data;
     },
 
-    // =====================================
     // CATEGORIES
-    // =====================================
 
     getCategories: async () => {
         const response = await api.get("/categories/");
@@ -118,26 +113,6 @@ const content = {
         return response.data;
     },
 
-
-    getSubjects: async () => {
-    const response = await api.get("/subjects/");
-    return response.data;
-},
-
-getTopics: async (subjectId) => {
-    const response = await api.get(
-        `/topics/?subject=${subjectId}`
-    );
-
-    return response.data;
-},
-
-getNotes: async () => {
-    const response = await api.get("/note/");
-    return response.data;
-},
 };
-
-
 
 export default content;

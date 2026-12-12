@@ -1,0 +1,200 @@
+/* =====================================================
+   ENGLISHNOTE PROFESSIONAL EDITOR
+===================================================== */
+
+/* Editor container */
+.ck.ck-editor {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+/* Toolbar */
+.ck.ck-toolbar {
+    padding: 10px 12px !important;
+    background: #f8fafc !important;
+    border: none !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+/* Toolbar buttons */
+.ck.ck-button {
+    border-radius: 6px !important;
+    transition: background 0.2s ease;
+}
+
+.ck.ck-button:hover {
+    background: #e8efff !important;
+}
+
+.ck.ck-button.ck-on {
+    background: #dbeafe !important;
+    color: #1d4ed8 !important;
+}
+
+/* Writing area */
+.ck.ck-editor__main > .ck-editor__editable {
+    min-height: 500px;
+    padding: 28px 36px !important;
+    border: none !important;
+    box-shadow: none !important;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.85;
+    color: #334155;
+}
+
+/* Focus state */
+.ck.ck-editor__main > .ck-editor__editable.ck-focused {
+    border: none !important;
+    box-shadow: inset 0 0 0 1px #93c5fd !important;
+}
+
+/* Headings */
+.ck-content h1 {
+    font-size: 2rem;
+    font-weight: 750;
+    line-height: 1.3;
+    color: #0f172a;
+    margin: 28px 0 16px;
+}
+
+.ck-content h2 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #1e293b;
+    margin: 26px 0 14px;
+}
+
+.ck-content h3 {
+    font-size: 1.35rem;
+    font-weight: 650;
+    color: #334155;
+    margin: 22px 0 12px;
+}
+
+.ck-content h4 {
+    font-size: 1.15rem;
+    font-weight: 650;
+    color: #334155;
+}
+
+/* Paragraphs */
+.ck-content p {
+    margin-bottom: 16px;
+}
+
+/* Links */
+.ck-content a {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+/* Blockquotes */
+.ck-content blockquote {
+    margin: 24px 0;
+    padding: 16px 22px;
+    border-left: 4px solid #3b82f6;
+    background: #eff6ff;
+    color: #334155;
+    border-radius: 0 8px 8px 0;
+}
+
+/* Code blocks */
+.ck-content pre {
+    padding: 20px;
+    margin: 22px 0;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #e2e8f0;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* Inline code */
+.ck-content code {
+    padding: 3px 6px;
+    border-radius: 5px;
+    background: #f1f5f9;
+    color: #be123c;
+    font-family: Consolas, monospace;
+}
+
+/* Tables */
+.ck-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+}
+
+.ck-content table td,
+.ck-content table th {
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+}
+
+.ck-content table th {
+    background: #f1f5f9;
+    font-weight: 700;
+}
+
+/* Images */
+.ck-content figure.image {
+    margin: 24px auto;
+    text-align: center;
+}
+
+.ck-content figure.image img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+/* Lists */
+.ck-content ul,
+.ck-content ol {
+    padding-left: 28px;
+    margin-bottom: 18px;
+}
+
+.ck-content li {
+    margin-bottom: 8px;
+}
+
+/* Horizontal line */
+.ck-content hr {
+    margin: 32px 0;
+    border: none;
+    border-top: 1px solid #cbd5e1;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+    .ck.ck-editor__main > .ck-editor__editable {
+        min-height: 350px;
+        padding: 18px !important;
+        font-size: 15px;
+    }
+
+    .ck.ck-toolbar {
+        padding: 6px !important;
+    }
+
+    .ck-content h1 {
+        font-size: 1.65rem;
+    }
+
+    .ck-content h2 {
+        font-size: 1.4rem;
+    }
+}
+
+/* React publishing form sizing */
+.englishnote-rich-editor .ck.ck-editor__main > .ck-editor__editable {
+    min-height: var(--englishnote-editor-min-height, 500px) !important;
+}

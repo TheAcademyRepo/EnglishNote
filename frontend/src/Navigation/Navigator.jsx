@@ -9,11 +9,13 @@ import {
     Menu,
     Home,
     BookOpen,
+    Users,
     LayoutDashboard,
     LogIn,
     UserPlus,
     Lock,
     LogOut,
+    Compass,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -119,9 +121,9 @@ export default function Navigator() {
                         </div>
 
                         <nav>
-
                             <ul className="space-y-5">
 
+                                {/* Home */}
                                 <li>
                                     <Link
                                         to="/"
@@ -133,6 +135,7 @@ export default function Navigator() {
                                     </Link>
                                 </li>
 
+                                {/* Explore Content */}
                                 <li>
                                     <Link
                                         to="/explore"
@@ -144,6 +147,31 @@ export default function Navigator() {
                                     </Link>
                                 </li>
 
+                                {/* Explore Categories */}
+                                <li>
+                                    <Link
+                                        to="/explore/categories"
+                                        onClick={closeMenu}
+                                        className="flex items-center gap-4 hover:text-blue-300"
+                                    >
+                                        <Compass size={21} />
+                                        Explore Categories
+                                    </Link>
+                                </li>
+
+                                {/* People */}
+                                <li>
+                                    <Link
+                                        to="/people"
+                                        onClick={closeMenu}
+                                        className="flex items-center gap-4 hover:text-blue-300"
+                                    >
+                                        <Users size={21} />
+                                        People
+                                    </Link>
+                                </li>
+
+                                {/* Authenticated Navigation */}
                                 {isAuthenticated && (
                                     <>
                                         <li>
@@ -170,6 +198,7 @@ export default function Navigator() {
                                     </>
                                 )}
 
+                                {/* Guest Navigation */}
                                 {!isAuthenticated && (
                                     <>
                                         <li>
@@ -196,6 +225,7 @@ export default function Navigator() {
                                     </>
                                 )}
 
+                                {/* Logout */}
                                 {isAuthenticated && (
                                     <li>
                                         <button
@@ -209,11 +239,9 @@ export default function Navigator() {
                                 )}
 
                             </ul>
-
                         </nav>
 
                     </aside>
-
                 </div>
             )}
         </>

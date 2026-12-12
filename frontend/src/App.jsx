@@ -16,6 +16,7 @@ import Homepage from "./pages/Homepage";
 import AboutUs from "./pages/site/AboutUs";
 import ContactUs from "./pages/site/ContactUs";
 import PublicContent from "./pages/content/PublicContent";
+import ExploreCategories from "./pages/content/ExploreCategories";
 import ContentDetails from "./pages/content/ContentDetails";
 import SearchResults from "./pages/content/SearchResults";
 import BlogDetails from "./pages/content/BlogDetails";
@@ -40,6 +41,9 @@ import BookmarksPage from "./pages/dashboards/BookmarksPage";
 import ContentManagementPage from "./pages/dashboards/ContentManagementPage";
 import TaxonomyManagementPage from "./pages/dashboards/TaxonomyManagementPage";
 import TaxonomyCreatePage from "./pages/dashboards/creation/TaxonomyCreatePage";
+import ProfilePage from "./pages/profile/ProfilePage";
+import EditProfilePage from "./pages/profile/EditProfilePage";
+import PeoplePage from "./pages/community/PeoplePage";
 
 function MainLayout() {
     return (
@@ -66,6 +70,9 @@ export default function App() {
                 <Route path="/about" element={<AboutUs />} />
                 <Route path="/contact" element={<ContactUs />} />
                 <Route path="/explore" element={<PublicContent />} />
+                <Route path="/people" element={<PeoplePage />} />
+                <Route path="/profile/:username" element={<ProfilePage />} />
+                <Route path="/explore/categories" element={<ExploreCategories />} />
                 <Route path="/content/:slug" element={<ContentDetails />} />
                 <Route path="/search" element={<SearchResults />} />
                 <Route path="/posts/:slug" element={<BlogDetails />} />
@@ -83,6 +90,7 @@ export default function App() {
                     <Route path="/accept-invitation" element={<AcceptInvitation />} />
                     <Route path="/create-content" element={<CreateContent />} />
                     <Route path="/create-article" element={<CreateArticle />} />
+                    <Route path="/profile/edit" element={<EditProfilePage />} />
                     <Route path="/create-post" element={<CreatePost />} />
                     <Route path="/create-daily-post" element={<CreateDailyPost />} />
                     <Route path="/edit-content/:slug" element={<EditContent />} />

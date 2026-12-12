@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import publishing from "../../services/publishing";
 import discovery from "../../services/discovery";
+import RichTextEditor from "../../components/editor/RichTextEditor";
 
 function getErrorMessage(error) {
     const data = error.response?.data;
@@ -347,14 +348,7 @@ export default function EditContent() {
                         Main Content
                     </label>
 
-                    <textarea
-                        name="body"
-                        value={content.body}
-                        onChange={handleChange}
-                        rows={16}
-                        required
-                        className="w-full rounded-lg border p-3"
-                    />
+                    <RichTextEditor value={content.body} onChange={body => setContent(current => ({ ...current, body }))} minHeight={500} placeholder="Continue writing your content..." />
 
                 </div>
 

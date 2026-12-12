@@ -120,7 +120,7 @@ export default function CommentSection({ contentId }) {
 
             <h2 className="text-2xl font-bold mb-6">
 
-                Comments ({comments.length})
+                Comments  {comments.length}
 
             </h2>
 

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    PostBookmarkView,
     PostListCreateView,
     PostDetail,
     CategoryList,
@@ -141,6 +142,11 @@ path(
     "learning/reading-history/",
     MyReadingHistoryView.as_view(),
     name="my-reading-history"
+),
+path(
+    "posts/<slug:slug>/bookmark/",
+    PostBookmarkView.as_view(),
+    name="post-bookmark"
 ),
 
 ]

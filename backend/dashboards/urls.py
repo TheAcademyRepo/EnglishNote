@@ -4,6 +4,7 @@ from .views import (
     AdminActivityLogView,
     AuditLogListView,
     DashboardOverviewView,
+    AuthorAnalyticsView,
     MyDashboardContentView,
     ContentReviewQueueView,
     DashboardUserListView,
@@ -12,6 +13,8 @@ from .views import (
 
 
 urlpatterns = [
+
+    path("author-analytics/", AuthorAnalyticsView.as_view(), name="author-analytics"),
 
     path(
         "overview/",
