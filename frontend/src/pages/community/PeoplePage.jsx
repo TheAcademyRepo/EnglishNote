@@ -90,7 +90,7 @@ export default function PeoplePage() {
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-800 px-6 py-9 text-white shadow-sm sm:px-10 sm:py-12">
                 <div className="max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-blue-100"><Users size={14}/> ENGLISHNOTE COMMUNITY</span><h1 className="mt-4 text-3xl font-bold sm:text-4xl">Meet the people behind the ideas.</h1><p className="mt-3 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">Discover contributors, authors and editors sharing knowledge and building the EnglishNote learning community.</p></div>
-                <div className="mt-7 flex flex-wrap gap-3 text-sm text-blue-100"><span className="rounded-full bg-white/10 px-3 py-1.5">{Number(pagination.count || 0).toLocaleString()} creators</span><span className="rounded-full bg-white/10 px-3 py-1.5">Find people. Follow ideas. Learn together.</span></div>
+                {/*<div className="mt-7 flex flex-wrap gap-3 text-sm text-blue-100"><span className="rounded-full bg-white/10 px-3 py-1.5">{Number(pagination.count || 0).toLocaleString()} creators</span><span className="rounded-full bg-white/10 px-3 py-1.5">Find people. Follow ideas. Learn together.</span></div>*/}
             </section>
 
             <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

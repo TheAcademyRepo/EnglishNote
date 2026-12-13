@@ -8,6 +8,7 @@ from .views import (
     CategoryDetail,
     CommentListCreate,
     PostLikeView,
+    PostViewRecordView,
     SubjectList,
     SubjectDetail,
     TopicListView,
@@ -50,6 +51,12 @@ urlpatterns = [
         "posts/<slug:slug>/",
         PostDetail.as_view(),
         name="post-detail"
+    ),
+
+    path(
+        "posts/<slug:slug>/view/",
+        PostViewRecordView.as_view(),
+        name="post-record-view"
     ),
 
     path(

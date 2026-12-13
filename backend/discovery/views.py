@@ -1,4 +1,6 @@
 from datetime import timedelta
+import html
+
 
 from django.db.models import (
     Q,
@@ -12,6 +14,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.html import strip_tags
 from django.utils.dateparse import parse_date
 
 from rest_framework import generics, permissions
@@ -37,6 +40,37 @@ from app.models import (
 
 from .serializers import DiscoveryContentSerializer
 from .pagination import DiscoveryPagination
+
+
+def _plain_excerpt(value, limit=220):
+    """Return a short, readable text excerpt from rich-text content."""
+    text = html.unescape(strip_tags(value or ""))
+    text = " ".join(text.split())
+    if len(text) > limit:
+        return text[:limit].rsplit(" ", 1)[0].rstrip() + "…"
+    return text
+
+
+def _author_avatar_url(user, request):
+    """Return the user's uploaded community avatar as an absolute URL."""
+    if not user:
+        return None
+
+    try:
+        avatar = user.community_profile.avatar
+        if avatar:
+            return request.build_absolute_uri(avatar.url)
+    except Exception:
+        pass
+
+    try:
+        avatar_url = user.profile.avatar_url
+        if avatar_url:
+            return avatar_url
+    except Exception:
+        pass
+
+    return None
 
 
 # =====================================================
@@ -808,16 +842,18 @@ class UnifiedDiscoveryView(APIView):
 
                 "source": "publishing",
 
-                "excerpt": item.excerpt,
+                "excerpt": item.excerpt or _plain_excerpt(item.body),
 
                 "image": (
                     request.build_absolute_uri(item.image.url)
                     if item.image else None
                 ),
 
-                "author": item.author.username,
+                "author": item.author.username if item.author else "EnglishNote",
 
-                "author_username": item.author.username,
+                "author_username": item.author.username if item.author else "EnglishNote",
+
+                "author_avatar": _author_avatar_url(item.author, request),
 
                 "category_name": (
                     item.category.name
@@ -846,7 +882,9 @@ class UnifiedDiscoveryView(APIView):
         # =============================================
 
         posts = Post.objects.select_related(
-            "category"
+            "category",
+            "author",
+            "author__community_profile",
         )
 
         if content_type not in [
@@ -895,16 +933,18 @@ class UnifiedDiscoveryView(APIView):
 
                 "source": "legacy",
 
-                "excerpt": "",
+                "excerpt": _plain_excerpt(item.content),
 
                 "image": (
                     request.build_absolute_uri(item.image.url)
                     if item.image else None
                 ),
 
-                "author": None,
+                "author": item.author.username if item.author else "EnglishNote",
 
-                "author_username": "EnglishNote",
+                "author_username": item.author.username if item.author else "EnglishNote",
+
+                "author_avatar": _author_avatar_url(item.author, request),
 
                 "category_name": (
                     item.category.name
@@ -931,7 +971,9 @@ class UnifiedDiscoveryView(APIView):
 
         notes = Note.objects.select_related(
             "topic",
-            "topic__subject"
+            "topic__subject",
+            "author",
+            "author__community_profile",
         )
 
         if content_type not in [
@@ -989,16 +1031,18 @@ class UnifiedDiscoveryView(APIView):
 
                 "source": "legacy",
 
-                "excerpt": "",
+                "excerpt": _plain_excerpt(item.content),
 
                 "image": (
                     request.build_absolute_uri(item.image.url)
                     if item.image else None
                 ),
 
-                "author": None,
+                "author": item.author.username if item.author else "EnglishNote",
 
-                "author_username": "EnglishNote",
+                "author_username": item.author.username if item.author else "EnglishNote",
+
+                "author_avatar": _author_avatar_url(item.author, request),
 
                 "category_name": (
                     item.topic.subject.title
@@ -1026,7 +1070,10 @@ class UnifiedDiscoveryView(APIView):
         # LEGACY DAILY POSTS
         # =============================================
 
-        daily_posts = Dailypost.objects.all()
+        daily_posts = Dailypost.objects.select_related(
+            "author",
+            "author__community_profile",
+        )
 
         if content_type not in [
             "",
@@ -1068,16 +1115,18 @@ class UnifiedDiscoveryView(APIView):
 
                 "source": "legacy",
 
-                "excerpt": "",
+                "excerpt": _plain_excerpt(item.content),
 
                 "image": (
                     request.build_absolute_uri(item.image.url)
                     if item.image else None
                 ),
 
-                "author": None,
+                "author": item.author.username if item.author else "EnglishNote",
 
-                "author_username": "EnglishNote",
+                "author_username": item.author.username if item.author else "EnglishNote",
+
+                "author_avatar": _author_avatar_url(item.author, request),
 
                 "category_name": None,
 

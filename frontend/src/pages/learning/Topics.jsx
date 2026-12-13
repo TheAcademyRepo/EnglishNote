@@ -89,7 +89,7 @@ function TopicCard({ topic, subjectSlug, noteCount }) {
     return (
         <Link
             to={`/notes/${subjectSlug}/${topic.slug}`}
-            className="group overflow-hidden rounded-2xl flex gap-3 items-center border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+            className="group h-30 overflow-hidden rounded-2xl flex gap-3 items-center border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
         >
             <div className="relative h-full w-1/3 overflow-hidden bg-gradient-to-br from-blue-100 to-indigo-100">
 
@@ -116,7 +116,7 @@ function TopicCard({ topic, subjectSlug, noteCount }) {
 
                 <div className="flex items-start justify-between gap-3">
 
-                    <h2 className="text-lg font-extrabold leading-6 text-[#192b55] transition group-hover:text-blue-700">
+                    <h2 className="text-lg line-clamp-1 font-extrabold leading-6 text-[#192b55] transition group-hover:text-blue-700">
                         {getTopicName(topic)}
                     </h2>
 
@@ -128,7 +128,7 @@ function TopicCard({ topic, subjectSlug, noteCount }) {
                         "Explore lessons and learning materials in this topic."}
                 </p>*/}
 
-                <div className=" flex flex-wrap items-center justify-between gap-3 ">
+                <div className=" flex flex-wrap items-center justify-between gap-3 mt-2">
 
                     <span className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                         <FileText size={15} className="text-blue-600" />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
     useParams,
@@ -12,7 +12,6 @@ import {
     Eye,
     Heart,
     Share2,
-    MessageCircle,
     Clock3,
 } from "lucide-react";
 
@@ -25,56 +24,117 @@ import { useAuth } from "../../context/AuthContext";
 import CommentSection from "../../components/content/LegacyCommentSection";
 
 
-function formatDate(date) {
+// =============================================
+// DATE FORMATTER
+// =============================================
 
+function formatDate(date) {
     if (!date) return "";
 
-    return new Date(date).toLocaleDateString(undefined, {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "";
+
+    return parsedDate.toLocaleDateString(undefined, {
         year: "numeric",
         month: "long",
         day: "numeric",
     });
-
 }
 
 
-function getReadingTime(html) {
+// =============================================
+// READING TIME
+// =============================================
 
+function getReadingTime(html) {
     const text = html?.replace(/<[^>]+>/g, " ") || "";
 
     const words = text.trim().split(/\s+/).filter(Boolean).length;
 
     return Math.max(1, Math.ceil(words / 200));
-
 }
 
 
+// =============================================
+// AUTHOR INFORMATION
+// =============================================
+
+function getAuthor(post) {
+    const author = post?.author || {};
+    const profile = author?.profile || author?.user_profile || {};
+
+    const name =
+        post?.author_display_name ||
+        post?.author_full_name ||
+        author?.display_name ||
+        author?.full_name ||
+        author?.username ||
+        post?.author_username ||
+        "EnglishNote";
+
+    const avatar =
+        post?.author_avatar ||
+        post?.author_profile_picture ||
+        post?.author_image ||
+        post?.author_photo ||
+        author?.avatar ||
+        author?.profile_picture ||
+        author?.profile_image ||
+        author?.image ||
+        author?.photo ||
+        profile?.profile_picture ||
+        profile?.profile_image ||
+        profile?.avatar ||
+        "";
+
+    const role =
+        post?.author_role ||
+        author?.role ||
+        author?.role_name ||
+        "EnglishNote Writer";
+
+    return {
+        name,
+        avatar,
+        role,
+    };
+}
+
+
+// =============================================
+// AUTHOR AVATAR
+// =============================================
+
 function AuthorAvatar({ src, name }) {
+    const [imageError, setImageError] = useState(false);
+
+    useEffect(() => {
+        setImageError(false);
+    }, [src]);
 
     return (
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-blue-100 text-xl font-bold text-blue-900">
 
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-xl font-bold text-blue-900">
-
-            {src ? (
-
+            {src && !imageError ? (
                 <img
                     src={src}
-                    alt={name}
+                    alt={`${name}'s profile`}
                     className="h-full w-full object-cover"
+                    onError={() => setImageError(true)}
                 />
-
             ) : (
-
                 name?.charAt(0)?.toUpperCase() || "E"
-
             )}
 
         </div>
-
     );
-
 }
 
+
+// =============================================
+// MAIN BLOG DETAILS
+// =============================================
 
 export default function BlogDetails() {
 
@@ -92,6 +152,8 @@ export default function BlogDetails() {
 
     const [likes, setLikes] = useState(0);
 
+    const [views, setViews] = useState(0);
+
     const [bookmarked, setBookmarked] = useState(false);
 
     const [bookmarking, setBookmarking] = useState(false);
@@ -100,6 +162,14 @@ export default function BlogDetails() {
 
     const [relatedPosts, setRelatedPosts] = useState([]);
 
+    // Prevent React StrictMode effect replay from recording the same mount twice.
+    // A real page reload creates a fresh component instance and records a new view.
+    const viewRecordedRef = useRef(false);
+
+
+    // =============================================
+    // LOAD ARTICLE
+    // =============================================
 
     useEffect(() => {
 
@@ -121,7 +191,37 @@ export default function BlogDetails() {
 
                 setLikes(data.likes || 0);
 
+                setViews(data.views || 0);
+
+                setLiked(Boolean(data.is_liked));
+
                 setBookmarked(Boolean(data.is_bookmarked));
+
+
+                // =================================
+                // RECORD ARTICLE VIEW
+                // =================================
+
+                // Record a view each time the article page is opened or refreshed.
+                // The ref only prevents duplicate calls from React StrictMode's
+                // development effect replay during this same component mount.
+                if (!viewRecordedRef.current && typeof content.recordPostView === "function") {
+                    viewRecordedRef.current = true;
+
+                    try {
+                        const response = await content.recordPostView(slug);
+
+                        if (!active) return;
+
+                        if (response?.views !== undefined) {
+                            setViews(response.views);
+                        }
+                    } catch (viewError) {
+                        // Allow a retry if the request failed.
+                        viewRecordedRef.current = false;
+                        console.error("Unable to record article view:", viewError);
+                    }
+                }
 
             } catch (err) {
 
@@ -145,11 +245,17 @@ export default function BlogDetails() {
         loadPost();
 
         return () => {
+
             active = false;
+
         };
 
     }, [slug]);
 
+
+    // =============================================
+    // LOAD RELATED ARTICLES
+    // =============================================
 
     useEffect(() => {
 
@@ -167,28 +273,52 @@ export default function BlogDetails() {
                     ? response
                     : response.results || [];
 
-                const categoryId = post.category_id || post.category;
+                const categoryId =
+                    post.category_id ||
+                    post.category?.id ||
+                    post.category;
 
                 const related = rows
+
                     .filter((item) => item.slug !== post.slug)
+
                     .sort((a, b) => {
 
+                        const aCategory =
+                            a.category_id ||
+                            a.category?.id ||
+                            a.category;
+
+                        const bCategory =
+                            b.category_id ||
+                            b.category?.id ||
+                            b.category;
+
                         const aMatch =
-                            (a.category_id || a.category) === categoryId ? 1 : 0;
+                            String(aCategory) === String(categoryId) ? 1 : 0;
 
                         const bMatch =
-                            (b.category_id || b.category) === categoryId ? 1 : 0;
+                            String(bCategory) === String(categoryId) ? 1 : 0;
 
                         return bMatch - aMatch;
 
                     })
+
                     .slice(0, 3);
 
-                if (active) setRelatedPosts(related);
+                if (active) {
+
+                    setRelatedPosts(related);
+
+                }
 
             } catch {
 
-                if (active) setRelatedPosts([]);
+                if (active) {
+
+                    setRelatedPosts([]);
+
+                }
 
             }
 
@@ -197,13 +327,27 @@ export default function BlogDetails() {
         loadRelated();
 
         return () => {
+
             active = false;
+
         };
 
     }, [post?.slug]);
 
 
+    // =============================================
+    // LIKE ARTICLE
+    // =============================================
+
     const handleLike = async () => {
+
+        if (!isAuthenticated) {
+
+            window.location.href = "/login";
+
+            return;
+
+        }
 
         try {
 
@@ -224,6 +368,10 @@ export default function BlogDetails() {
 
     };
 
+
+    // =============================================
+    // BOOKMARK ARTICLE
+    // =============================================
 
     const handleBookmark = async () => {
 
@@ -260,6 +408,10 @@ export default function BlogDetails() {
 
     };
 
+
+    // =============================================
+    // SHARE ARTICLE
+    // =============================================
 
     const handleShare = async () => {
 
@@ -306,6 +458,10 @@ export default function BlogDetails() {
     };
 
 
+    // =============================================
+    // LOADING STATE
+    // =============================================
+
     if (loading) {
 
         return (
@@ -325,6 +481,10 @@ export default function BlogDetails() {
     }
 
 
+    // =============================================
+    // ERROR STATE
+    // =============================================
+
     if (error && !post) {
 
         return (
@@ -343,8 +503,11 @@ export default function BlogDetails() {
                     to="/"
                     className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-3 text-white"
                 >
+
                     <ArrowLeft size={17} />
+
                     Return Home
+
                 </Link>
 
             </div>
@@ -357,14 +520,20 @@ export default function BlogDetails() {
     if (!post) return null;
 
 
-    const authorName = post.author_display_name ||
-        post.author_username ||
-        "EnglishNote";
+    // =============================================
+    // ARTICLE DATA
+    // =============================================
+
+    const author = getAuthor(post);
 
     const safeContent = DOMPurify.sanitize(
         post.content || ""
     );
 
+
+    // =============================================
+    // RENDER
+    // =============================================
 
     return (
 
@@ -408,22 +577,6 @@ export default function BlogDetails() {
 
                     </button>
 
-                    {/*<button
-                        type="button"
-                        onClick={handleBookmark}
-                        disabled={bookmarking}
-                        className="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-5 py-3 font-semibold text-gray-700 transition hover:bg-gray-200"
-                    >
-
-                        <Bookmark
-                            size={18}
-                            fill={bookmarked ? "currentColor" : "none"}
-                        />
-
-                        {bookmarked ? "Saved" : "Save Article"}
-
-                    </button>*/}
-
                 </div>
 
 
@@ -457,69 +610,56 @@ export default function BlogDetails() {
                     )}
 
 
-                    {/*<div className="flex flex-wrap items-center gap-5 text-sm text-gray-500">
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
+
+                        {/* VIEWS */}
 
                         <span className="flex items-center gap-2">
-                            <Eye size={17} />
-                            {post.views || 0} views
+
+                            <Eye size={18} />
+
+                            <span>{views.toLocaleString()} views</span>
+
                         </span>
 
-                        <span className="flex items-center gap-2">
-                            <Heart size={17} />
-                            {likes} likes
-                        </span>
 
-                        <span className="flex items-center gap-2">
-                            <MessageCircle size={17} />
-                            Discussion
-                        </span>
+                        {/* LIKES */}
 
-                    </div> */}
+                        <button
+                            type="button"
+                            onClick={handleLike}
+                            className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 font-semibold transition ${
+                                liked
+                                    ? "text-red-700"
+                                    : "text-gray-600 hover:text-red-600"
+                            }`}
+                        >
 
+                            <Heart
+                                size={19}
+                                fill={liked ? "currentColor" : "none"}
+                            />
 
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500">
-                        <span className="flex items-center gap-2">
-                            <Eye size={17} />
-                            {post.views || 0}
-                        </span>
+                            {likes}
 
-                    <button
-                        type="button"
-                        onClick={handleLike}
-                    className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 font-semibold transition ${
-                        liked
-                            ? " text-red-700"
-                            : " text-gray-700 "
-                        }`}
-                    >
-
-                        <Heart
-                            size={19}
-                            fill={liked ? "currentColor" : "none"}
-                        />
+                        </button>
 
 
-                        {likes}
+                        {/* SHARE */}
 
-                    </button>
+                        <button
+                            type="button"
+                            onClick={handleShare}
+                            disabled={sharing}
+                            aria-label="Share article"
+                            className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-gray-600 transition hover:text-blue-800 disabled:opacity-50"
+                        >
 
+                            <Share2 size={19} />
 
-                    <button
-                        type="button"
-                        onClick={handleShare}
-                        disabled={sharing}
-                        className="inline-flex font-semibold text-blue-900 transition  disabled:opacity-50"
-                    >
+                        </button>
 
-                        <Share2 size={19} />
-
-
-                    </button>
-
-
-                    
-
-                </div>
+                    </div>
 
                 </div>
 
@@ -541,9 +681,10 @@ export default function BlogDetails() {
 
                         <CalendarDays size={17} />
 
-                        {formatDate(post.created_at)}
+                        {formatDate(post.published_at || post.created_at)}
 
                     </span>
+
 
                     <span className="flex items-center gap-2">
 
@@ -558,21 +699,21 @@ export default function BlogDetails() {
 
                 {/* AUTHOR INFORMATION */}
 
-                <div className="mt-4 flex items-center gap-4 py-2">
+                <div className="mt-5 flex items-center gap-4 border-b border-slate-100 pb-7">
 
                     <AuthorAvatar
-                        src={post.author_avatar}
-                        name={authorName}
+                        src={author.avatar}
+                        name={author.name}
                     />
 
                     <div>
 
                         <p className="font-bold text-slate-950">
-                            {authorName}
+                            {author.name}
                         </p>
 
                         <p className="mt-1 text-sm text-gray-500">
-                            {post.author_role || "EnglishNote Writer"}
+                            {author.role}
                         </p>
 
                     </div>
@@ -614,10 +755,7 @@ export default function BlogDetails() {
                 </article>
 
 
-                {/* ENGAGEMENT ACTIONS */}
-
-                
-
+                {/* ERROR MESSAGE */}
 
                 {error && (
 
@@ -662,7 +800,7 @@ export default function BlogDetails() {
                                 <Link
                                     key={item.id || item.slug}
                                     to={`/posts/${item.slug}`}
-                                    className="group h-40 flex overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                                    className="group flex min-h-40 overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
                                 >
 
                                     {item.image && (
@@ -670,33 +808,30 @@ export default function BlogDetails() {
                                         <img
                                             src={item.image}
                                             alt={item.title}
-                                            className="h-44 w-1/3 object-cover transition duration-300 group-hover:scale-105"
+                                            className="h-40 w-1/3 shrink-0 object-cover"
                                         />
 
                                     )}
 
-                                    <div className="p-5">
+                                    <div className="min-w-0 p-5">
 
                                         <p className="text-xs font-semibold text-blue-700">
                                             {item.category_name || "Education"}
                                         </p>
 
-                                        <h3 className="mt-2 line-clamp-1 text-lg font-bold leading-snug text-slate-950 group-hover:text-blue-800">
+                                        <h3 className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-slate-950 group-hover:text-blue-800">
                                             {item.title}
                                         </h3>
 
                                         <p className="mt-3 line-clamp-2 text-sm leading-6 text-gray-500">
-                                            {String(item.content || "")
+                                            {String(
+                                                item.excerpt ||
+                                                item.content ||
+                                                ""
+                                            )
                                                 .replace(/<[^>]+>/g, " ")
                                                 .slice(0, 130)}
                                         </p>
-                                        {/*<p className="mt-1 text-xs text-slate-400">
-                                            {authorName(item)} · {dateText(item.published_at || item.created_at)}
-                                        </p>
-
-                                        <span className="mt-4 inline-block text-sm font-bold text-blue-800">
-                                            Read article →
-                                        </span>*/}
 
                                     </div>
 

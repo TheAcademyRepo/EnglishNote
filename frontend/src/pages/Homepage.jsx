@@ -44,10 +44,23 @@ const cleanText = (html = "") =>
 const excerpt = (value, limit = 115) => {
   const text = cleanText(value || "");
 
+  if (!text) return "";
+
   return text.length > limit
     ? `${text.slice(0, limit).trim()}…`
     : text;
 };
+
+const getItemExcerpt = (item, limit = 115) =>
+  excerpt(
+    item?.excerpt ||
+      item?.content ||
+      item?.body ||
+      item?.description ||
+      item?.summary ||
+      "",
+    limit
+  );
 
 const dateText = (value) => {
   if (!value) return "Recently";
@@ -142,6 +155,55 @@ const authorName = (item) => {
     .trim()
     .replace(/\b\w/g, (letter) => letter.toLowerCase());
 };
+
+const authorAvatarUrl = (item) => {
+  const author = typeof item?.author === "object" ? item.author : {};
+  const profile = author?.community_profile || author?.profile || {};
+  const raw =
+    item?.author_avatar ||
+    item?.author_profile_picture ||
+    item?.author_image ||
+    item?.author_photo ||
+    author?.avatar ||
+    author?.profile_picture ||
+    author?.profile_image ||
+    author?.image ||
+    profile?.avatar ||
+    profile?.profile_picture ||
+    profile?.image ||
+    "";
+
+  if (!raw || typeof raw !== "string") return "";
+  if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+
+  return `${API_ORIGIN}${raw.startsWith("/") ? "" : "/"}${raw}`;
+};
+
+function AuthorAvatar({ item, size = "h-9 w-9" }) {
+  const [broken, setBroken] = useState(false);
+  const image = authorAvatarUrl(item);
+  const name = authorName(item);
+
+  useEffect(() => setBroken(false), [image]);
+
+  return (
+    <div
+      className={`${size} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e9edff] text-xs font-bold text-[#33458e]`}
+    >
+      {image && !broken ? (
+        <img
+          src={image}
+          alt={`${name} profile`}
+          loading="lazy"
+          onError={() => setBroken(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        name.slice(0, 1).toUpperCase()
+      )}
+    </div>
+  );
+}
 
 const categoryName = (item) =>
   item?.category_name ||
@@ -249,9 +311,7 @@ function DailyPostCard({ item }) {
     >
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e9edff] text-xs font-bold text-[#33458e]">
-            {authorName(item).slice(0, 1).toUpperCase()}
-          </div>
+          <AuthorAvatar item={item} />
 
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-[#18284e]">
@@ -274,8 +334,8 @@ function DailyPostCard({ item }) {
           {item.title}
         </h3>
 
-        <p className="mt-1 line-clamp-2 text-[#17284d] min-h-10 text-sm leading-5 text-slate-500">
-          {excerpt(item.excerpt || item.content || item.body, 95)}
+        <p className="mt-1 min-h-10 line-clamp-2 text-sm leading-5 text-slate-500">
+          {getItemExcerpt(item, 95) || "Open this DailyPost to read more."}
         </p>
 
         <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
@@ -314,9 +374,16 @@ function RecentPostCard({ item }) {
           {item.title}
         </h3>
 
-        <p className="mt-1 text-xs text-slate-400">
-          {authorName(item)} · {dateText(item.published_at || item.created_at)}
+        <p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-500">
+          {getItemExcerpt(item, 85) || "Open this article to read more."}
         </p>
+
+        <div className="mt-2 flex min-w-0 items-center gap-1.5">
+          <AuthorAvatar item={item} size="h-5 w-5" />
+          <p className="truncate text-[11px] text-slate-400">
+            {authorName(item)} · {dateText(item.published_at || item.created_at)}
+          </p>
+        </div>
       </div>
     </Link>
   );
@@ -345,15 +412,13 @@ function ArticleFeature({ item }) {
           {item.title}
         </h3>
 
-        <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">
-          {excerpt(item.excerpt || item.content || item.body, 100)}
+        <p className="mt-2 min-h-10 line-clamp-2 text-sm leading-5 text-slate-500">
+          {getItemExcerpt(item, 100) || "Open this article to read more."}
         </p>
 
         <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
           <div className="flex justify-center items-center gap-2">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e9edff] text-xs font-bold text-[#33458e]">
-              {authorName(item).slice(0, 1).toUpperCase()}
-            </div>
+            <AuthorAvatar item={item} />
             <span>
               {authorName(item)} · {dateText(item.published_at || item.created_at)}
             </span>
@@ -402,13 +467,15 @@ function ArticleMini({ item }) {
           {item.title}
         </h4>
 
-        <div className="flex justify-center items-center gap-1">
-          <div className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#e9edff] text-[0.70rem] font-bold text-[#33458e]">
-              {authorName(item).slice(0, 1).toUpperCase()}
-            </div>
-          <p className="truncate text-xs text-slate-400">
-          {authorName(item)} · {dateText(item.published_at || item.created_at)}
+        <p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-500">
+          {getItemExcerpt(item, 90) || "Open this article to read more."}
         </p>
+
+        <div className="mt-2 flex min-w-0 items-center gap-1.5">
+          <AuthorAvatar item={item} size="h-5 w-5" />
+          <p className="truncate text-[11px] text-slate-400">
+            {authorName(item)} · {dateText(item.published_at || item.created_at)}
+          </p>
         </div>
 
         

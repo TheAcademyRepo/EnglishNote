@@ -322,7 +322,7 @@ export default function NoteDetails() {
                             </p>
                         )}
 
-                        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-100 pt-6 text-sm text-slate-400">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3 pt-6 text-sm text-slate-400">
 
                             {note.created_at && (
                                 <span className="flex items-center gap-2">
@@ -442,9 +442,9 @@ export default function NoteDetails() {
 
                     {/* ARTICLE CONTENT */}
 
-                    <section className="px-6 py-9 sm:px-10 sm:py-12">
+                    <section className="px-2 py-9 sm:px-10 sm:py-3 sm:pb-12">
 
-                        <div className="mb-8 flex items-center gap-3 border-b border-slate-100 pb-5">
+                        {/*<div className="mb-8 flex items-center gap-3 border-b border-slate-100 pb-5">
 
                             <div className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
                                 <BookOpen size={22} />
@@ -460,7 +460,7 @@ export default function NoteDetails() {
                                 </p>
                             </div>
 
-                        </div>
+                        </div>*/}
 
                         <div
                             className="
@@ -495,7 +495,7 @@ export default function NoteDetails() {
 
                     {/* ARTICLE FOOTER */}
 
-                    <footer className="border-t border-slate-100 bg-slate-50 px-6 py-6 sm:px-10 mt-20">
+                    {/*<footer className="border-t border-slate-100 bg-slate-50 px-6 py-6 sm:px-10 mt-20">
 
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
@@ -519,13 +519,13 @@ export default function NoteDetails() {
 
                         </div>
 
-                    </footer>
+                    </footer>*/}
 
                 </article>
 
             </div>
 
-            <footer className="border-t border-slate-100 bg-slate-50 px-6 py-6 sm:px-10 mt-20">
+            {/*<footer className="border-t border-slate-100 bg-slate-50 px-6 py-6 sm:px-10 mt-20">
 
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
@@ -549,7 +549,7 @@ export default function NoteDetails() {
 
                         </div>
 
-                    </footer>
+                    </footer>*/}
 
         </main>
     );

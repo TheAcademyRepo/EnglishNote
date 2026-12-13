@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowLeft} from "lucide-react";
 import api from "../../services/api";
 import discovery from "../../services/discovery";
 import ExplorePostCard from "../../components/content/ExplorePostCard";
@@ -139,13 +139,15 @@ export default function ExploreCategories() {
     return (
         <main className="min-h-screen bg-[#f5f7fc] px-4 py-7 text-[#17284d] sm:px-6" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <div className="mx-auto max-w-7xl">
-                <header className="mb-6">
-                    <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-600">EnglishNote</p>
-                    <h1 className="mt-2 text-3xl font-extrabold">Explore Posts</h1>
-                    <p className="mt-2 max-w-2xl text-slate-600">Browse educational posts by category. Choose a category or swipe sideways to move between them.</p>
+                <header className="my-6">
+                    <div className="mt-10"><Link to="/" className="text-sm font-semibold text-blue-700 hover:text-blue-900"> <ArrowLeft /> </Link></div>
+
+                    {/*<p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-600">EnglishNote</p>*/}
+                    <h1 className="mt-4 text-3xl font-extrabold">Explore Posts</h1>
+                    {/*<p className="mt-2 max-w-2xl text-slate-600">Browse educational posts by category. Choose a category or swipe sideways to move between them.</p>*/}
                 </header>
 
-                <div className="sticky top-0 z-20 -mx-4 border-y border-slate-200 bg-[#f5f7fc]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+                <div className="sticky top-0 z-20 -mx-4 bg-white text-slate-700 bg-[#f5f7fc]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
                     <div className="mx-auto flex max-w-7xl items-center gap-2">
                         <button type="button" onClick={() => showCategory(-1)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${activeIndex === -1 ? "bg-blue-900 text-white" : "bg-white text-slate-700 hover:bg-blue-50"}`}>All Categories</button>
                         <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto scrollbar-hide" aria-label="Post categories">
@@ -168,8 +170,8 @@ export default function ExploreCategories() {
                 {!loadingCategories && categories.length > 0 && activeIndex === -1 && (
                     <section className="mt-8 space-y-10">
                         <div className="flex items-center justify-between gap-3">
-                            <div><h2 className="text-2xl font-bold">Browse by category</h2><p className="mt-1 text-sm text-slate-500">Each section contains posts from that category only.</p></div>
-                            <span className="hidden text-sm text-slate-500 sm:block">{categories.length} categories</span>
+                            {/*<div><h2 className="text-2xl font-bold">Browse by category</h2><p className="mt-1 text-sm text-slate-500">Each section contains posts from that category only.</p></div>
+                            <span className="hidden text-sm text-slate-500 sm:block">{categories.length} categories</span>*/}
                         </div>
                         {overviewPosts.map(({ category, posts }) => (
                             <section key={category.slug}>
@@ -200,7 +202,7 @@ export default function ExploreCategories() {
                         {!!categoryPosts[activeCategory.slug]?.length && <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{categoryPosts[activeCategory.slug].map((item) => <ExplorePostCard key={item.id} item={item} />)}</div>}
                     </section>
                 )}
-                <div className="mt-10 text-center"><Link to="/" className="text-sm font-semibold text-blue-700 hover:text-blue-900">Back to Home</Link></div>
+                {/*<div className="mt-10 text-center"><Link to="/" className="text-sm font-semibold text-blue-700 hover:text-blue-900">Back to Home</Link></div>*/}
             </div>
         </main>
     );

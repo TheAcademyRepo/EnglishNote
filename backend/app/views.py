@@ -709,6 +709,25 @@ class PostDetail(generics.RetrieveUpdateDestroyAPIView):
 # POST LIKES
 # ==========================================================
 
+# ==========================================================
+# POST VIEWS
+# ==========================================================
+
+class PostViewRecordView(APIView):
+    """Record an article view when the frontend opens a post."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request, slug):
+        post = get_object_or_404(Post, slug=slug)
+
+        # Increment in the database to avoid lost updates under concurrency.
+        Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
+        post.refresh_from_db(fields=["views"])
+
+        return Response({"views": post.views})
+
+
 class PostLikeView(APIView):
 
     permission_classes = [AllowAny]

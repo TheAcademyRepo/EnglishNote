@@ -52,6 +52,14 @@ const content = {
         return response.data;
     },
 
+    recordPostView: async (slug) => {
+        const response = await api.post(
+            `/posts/${encodeURIComponent(slug)}/view/`
+        );
+
+        return response.data;
+    },
+
     likePost: async (slug) => {
         const response = await api.post(
             `/posts/${encodeURIComponent(slug)}/like/`

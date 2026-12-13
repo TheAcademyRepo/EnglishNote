@@ -81,10 +81,10 @@ function NoteCard({ note, subjectSlug, topicSlug }) {
     return (
         <Link
             to={`/notes/${subjectSlug}/${topicSlug}/${note.slug}`}
-            className="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+            className="group h-30 overflow-hidden rounded-2xl flex gap-3 items-center border border-slate-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
         >
 
-            <div className="relative h-52 overflow-hidden bg-gradient-to-br from-blue-100 to-indigo-100">
+            <div className="relative h-full w-1/3 overflow-hidden bg-gradient-to-br from-blue-100 to-indigo-100">
 
                 {image && !imageError ? (
                     <img
@@ -100,34 +100,34 @@ function NoteCard({ note, subjectSlug, topicSlug }) {
                     </div>
                 )}
 
-                <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-blue-800 shadow-sm">
+                {/*<span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-blue-800 shadow-sm">
                     Learning Note
-                </span>
+                </span>*/}
 
             </div>
 
             <div className="p-5">
 
-                <h2 className="line-clamp-2 text-lg font-extrabold leading-7 text-[#192b55] transition group-hover:text-blue-700">
+                <h2 className="line-clamp-1 text-lg font-extrabold leading-7 text-[#192b55] transition group-hover:text-blue-700">
                     {note.title}
                 </h2>
 
-                <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">
+                {/*<p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">
                     {note.description ||
                         "Open this learning material to study the topic in detail."}
-                </p>
+                </p>*/}
 
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <div className="flex items-center justify-between gap-3 pt-2">
 
                     <span className="flex items-center gap-2 text-xs text-slate-400">
                         <CalendarDays size={14} />
                         {formatDate(note.created_at)}
                     </span>
 
-                    <span className="flex items-center gap-1 text-xs font-bold text-blue-700">
+                    {/*<span className="flex items-center gap-1 text-xs font-bold text-blue-700">
                         Read note
                         <ChevronRight size={15} />
-                    </span>
+                    </span>*/}
 
                 </div>
 
@@ -374,7 +374,7 @@ export default function Notes() {
 
                 <section className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-                    <div>
+                    {/*<div>
                         <h2 className="text-2xl font-extrabold text-[#192b55]">
                             Learning Materials
                         </h2>
@@ -382,9 +382,9 @@ export default function Notes() {
                         <p className="mt-1 text-sm text-slate-500">
                             Select a note to start studying.
                         </p>
-                    </div>
+                    </div>*/}
 
-                    <div className="flex flex-col gap-3 sm:flex-row">
+                    <div className="flex justify-center gap-3 w-full items-center sm:flex-row">
 
                         <label className="flex h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 sm:w-72">
                             <Search size={18} className="text-slate-400" />
