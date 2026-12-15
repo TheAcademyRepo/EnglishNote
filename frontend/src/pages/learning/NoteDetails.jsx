@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import content from "../../services/content";
+import publishing from "../../services/publishing";
 import learning from "../../services/learning";
 
 const API_ORIGIN = (
@@ -78,6 +79,7 @@ export default function NoteDetails() {
     } = useParams();
 
     const [note, setNote] = useState(null);
+    const [isPublishingNote, setIsPublishingNote] = useState(false);
 
     const [progress, setProgress] = useState({
         progress_percent: 0,
@@ -106,47 +108,56 @@ export default function NoteDetails() {
                 setError("");
                 setImageError(false);
 
-                const data = await content.getNotes();
+                let selectedNote = null;
+                let publishingNote = false;
 
-                const notes = asList(data);
-
-                const selectedNote = notes.find(
-                    (item) => item.slug === noteSlug
-                );
-
-                if (!selectedNote) {
-                    throw new Error("Learning note not found.");
+                // Try the new publishing system first, then preserve legacy notes.
+                try {
+                    const publishedItem = await publishing.publicDetail(noteSlug);
+                    if (publishedItem?.content_type === "note") {
+                        selectedNote = {
+                            ...publishedItem,
+                            content: publishedItem.body || publishedItem.content || "",
+                            source: "publishing",
+                        };
+                        publishingNote = true;
+                    }
+                } catch {
+                    // The legacy note may only exist in the old Note endpoint.
                 }
 
+                if (!selectedNote) {
+                    const legacyData = await content.getNotes();
+                    selectedNote = asList(legacyData).find((item) => item.slug === noteSlug);
+                }
+
+                if (!selectedNote) throw new Error("Learning note not found.");
                 if (!active) return;
 
                 setNote(selectedNote);
+                setIsPublishingNote(publishingNote);
 
-                if (localStorage.getItem("access_token")) {
-                    const [historyResult, progressResult] =
-                        await Promise.allSettled([
-                            learning.openLesson(noteSlug),
-                            learning.getLessonProgress(noteSlug),
-                        ]);
+                if (publishingNote) {
+                    try {
+                        await publishing.recordView(selectedNote.id);
+                    } catch (viewError) {
+                        console.error("Unable to record note view:", viewError);
+                    }
+                } else if (localStorage.getItem("access_token")) {
+                    const [historyResult, progressResult] = await Promise.allSettled([
+                        learning.openLesson(noteSlug),
+                        learning.getLessonProgress(noteSlug),
+                    ]);
 
-                    if (
-                        active &&
-                        progressResult.status === "fulfilled"
-                    ) {
+                    if (active && progressResult.status === "fulfilled") {
                         setProgress(progressResult.value);
                     }
-
                     if (historyResult.status === "rejected") {
-                        console.error(
-                            "Unable to record reading history:",
-                            historyResult.reason
-                        );
+                        console.error("Unable to record reading history:", historyResult.reason);
                     }
                 }
-
             } catch (err) {
                 console.error("NOTE DETAILS ERROR:", err);
-
                 if (active) {
                     setError(
                         err.message === "Learning note not found."
@@ -154,22 +165,17 @@ export default function NoteDetails() {
                             : "Unable to load this learning material."
                     );
                 }
-
             } finally {
-                if (active) {
-                    setLoading(false);
-                }
+                if (active) setLoading(false);
             }
         };
 
         fetchNote();
-
-        return () => {
-            active = false;
-        };
+        return () => { active = false; };
     }, [noteSlug]);
 
     const markCompleted = async () => {
+        if (isPublishingNote) return;
         setSaving(true);
         setError("");
         setMessage("");

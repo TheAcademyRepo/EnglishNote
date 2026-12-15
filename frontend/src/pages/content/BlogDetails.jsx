@@ -61,6 +61,55 @@ function getReadingTime(html) {
 
 
 // =============================================
+// MEDIA URL HELPERS
+// =============================================
+
+// Django may return either an absolute media URL or a relative path such as
+// /media/publishing/article.jpg. Relative media paths must be resolved against
+// the backend host, not the React frontend host.
+const API_BASE_URL = (
+    import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api"
+).replace(/\/+$/, "");
+
+const API_ORIGIN = (() => {
+    try {
+        return new URL(API_BASE_URL).origin;
+    } catch {
+        return window.location.origin;
+    }
+})();
+
+function resolveMediaUrl(value) {
+    if (!value) return "";
+
+    // Some serializers return an object instead of a plain URL string.
+    const raw = typeof value === "string"
+        ? value
+        : value.url || value.image || value.file || value.path || "";
+
+    if (typeof raw !== "string" || !raw.trim()) return "";
+
+    const source = raw.trim();
+    if (/^(https?:)?\/\//i.test(source) || /^(data:|blob:)/i.test(source)) {
+        return source;
+    }
+
+    try {
+        return new URL(source.replace(/^\.\//, ""), `${API_ORIGIN}/`).toString();
+    } catch {
+        return source;
+    }
+}
+
+function firstMediaValue(...values) {
+    return values.find((value) => {
+        if (typeof value === "string") return value.trim();
+        return value && typeof value === "object" &&
+            (value.url || value.image || value.file || value.path);
+    }) || "";
+}
+
+// =============================================
 // AUTHOR INFORMATION
 // =============================================
 
@@ -90,6 +139,9 @@ function getAuthor(post) {
         profile?.profile_picture ||
         profile?.profile_image ||
         profile?.avatar ||
+        profile?.image ||
+        profile?.photo_url ||
+        profile?.avatar_url ||
         "";
 
     const role =
@@ -100,7 +152,7 @@ function getAuthor(post) {
 
     return {
         name,
-        avatar,
+        avatar: resolveMediaUrl(avatar),
         role,
     };
 }
@@ -132,6 +184,169 @@ function AuthorAvatar({ src, name }) {
             )}
 
         </div>
+    );
+}
+
+
+
+// =============================================
+// RELATED ARTICLE CARD HELPERS
+// =============================================
+
+function categoryName(item) {
+    return (
+        item?.category_name ||
+        item?.category?.name ||
+        item?.category?.title ||
+        (typeof item?.category === "string" ? item.category : "") ||
+        "Education"
+    );
+}
+
+function authorName(item) {
+    return getAuthor(item).name;
+}
+
+function dateText(date) {
+    if (!date) return "";
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return parsed.toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+}
+
+function getItemExcerpt(item, limit = 90) {
+    const raw =
+        item?.excerpt ||
+        item?.summary ||
+        item?.content ||
+        item?.body ||
+        item?.description ||
+        "";
+
+    const plainText = String(raw)
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/\\s+/g, " ")
+        .trim();
+
+    if (plainText.length <= limit) return plainText;
+    return `${plainText.slice(0, limit).trimEnd()}…`;
+}
+
+function contentPath(item, isPublishingContent) {
+    const base = `/posts/${item.slug}`;
+    return isPublishingContent ? `${base}?source=publishing` : base;
+}
+
+function RelatedImage({ item }) {
+    const [imageError, setImageError] = useState(false);
+    const imageSource = firstMediaValue(
+        item?.image,
+        item?.image_url,
+        item?.featured_image,
+        item?.featured_image_url,
+        item?.cover_image,
+        item?.cover_image_url,
+        item?.thumbnail,
+        item?.thumbnail_url,
+    );
+    const imageUrl = resolveMediaUrl(imageSource);
+
+    useEffect(() => {
+        setImageError(false);
+    }, [imageUrl]);
+
+    return (
+        <div className="grid h-[82px] w-[92px] shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100">
+            {imageUrl && !imageError ? (
+                <img
+                    src={imageUrl}
+                    alt={item?.title || "Article"}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    onError={() => {
+                        console.error("Related article image failed to load:", imageUrl);
+                        setImageError(true);
+                    }}
+                />
+            ) : (
+                <span className="px-2 text-center text-[10px] font-semibold text-slate-400">
+                    EnglishNote
+                </span>
+            )}
+        </div>
+    );
+}
+
+function RelatedAuthorAvatar({ item }) {
+    const author = getAuthor(item);
+    const [imageError, setImageError] = useState(false);
+
+    useEffect(() => {
+        setImageError(false);
+    }, [author.avatar]);
+
+    return (
+        <span className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-100 text-[9px] font-bold text-blue-800">
+            {author.avatar && !imageError ? (
+                <img
+                    src={author.avatar}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    onError={() => setImageError(true)}
+                />
+            ) : (
+                author.name?.charAt(0)?.toUpperCase() || "E"
+            )}
+        </span>
+    );
+}
+
+function ArticleMini({ item, isPublishingContent }) {
+    return (
+        <Link
+            to={contentPath(item, isPublishingContent)}
+            className="group flex min-w-0 items-center gap-3 rounded-xl bg-white p-2.5 shadow-[0_3px_14px_rgba(18,39,82,.06)] transition hover:shadow-md"
+        >
+            <RelatedImage item={item} />
+
+            <div className="grid min-w-0 flex-1">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#5367a4]">
+                    {categoryName(item)}
+                </span>
+
+                <h4 className="line-clamp-2 text-sm font-bold leading-5 text-[#17284d] group-hover:text-blue-700">
+                    {item.title}
+                </h4>
+
+                <p className="mt-1 line-clamp-1 text-xs leading-4 text-slate-500">
+                    {getItemExcerpt(item, 90) || "Open this article to read more."}
+                </p>
+
+                <div className="mt-2 flex min-w-0 items-center gap-1.5">
+                    <RelatedAuthorAvatar item={item} />
+                    <p className="truncate text-[11px] text-slate-400">
+                        {authorName(item)}
+                        {dateText(item.published_at || item.created_at)
+                            ? ` · ${dateText(item.published_at || item.created_at)}`
+                            : ""}
+                    </p>
+                </div>
+
+                {/*<p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                    <Heart size={12} />
+                    {item.likes_count ?? item.likes ?? 0}
+                </p>*/}
+            </div>
+        </Link>
     );
 }
 
@@ -826,55 +1041,14 @@ export default function BlogDetails() {
 
                         </div>
 
-
-                        <div className="grid gap-6 sm:grid-cols-1 lg:grid-cols-2">
-
+                        <div className="grid gap-3 sm:grid-cols-2">
                             {relatedPosts.map((item) => (
-
-                                <Link
+                                <ArticleMini
                                     key={item.id || item.slug}
-                                    to={isPublishingContent
-                                        ? `/posts/${item.slug}?source=publishing`
-                                        : `/posts/${item.slug}`}
-                                    className="group flex min-h-40 overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
-                                >
-
-                                    {item.image && (
-
-                                        <img
-                                            src={item.image}
-                                            alt={item.title}
-                                            className="h-40 w-1/3 shrink-0 object-cover"
-                                        />
-
-                                    )}
-
-                                    <div className="min-w-0 p-5">
-
-                                        <p className="text-xs font-semibold text-blue-700">
-                                            {item.category_name || "Education"}
-                                        </p>
-
-                                        <h3 className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-slate-950 group-hover:text-blue-800">
-                                            {item.title}
-                                        </h3>
-
-                                        <p className="mt-3 line-clamp-2 text-sm leading-6 text-gray-500">
-                                            {String(
-                                                item.excerpt ||
-                                                item.content ||
-                                                ""
-                                            )
-                                                .replace(/<[^>]+>/g, " ")
-                                                .slice(0, 130)}
-                                        </p>
-
-                                    </div>
-
-                                </Link>
-
+                                    item={item}
+                                    isPublishingContent={isPublishingContent}
+                                />
                             ))}
-
                         </div>
 
                     </section>

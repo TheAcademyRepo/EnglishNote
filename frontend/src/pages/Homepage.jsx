@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import engagement from "../services/engagement";
+import { useAuth } from "../context/AuthContext";
 
 import {
   BookOpen,
   Heart,
   MessageCircle,
+  Share2,
   Eye,
   Search,
   Grid2X2,
   RectangleHorizontal,
   ChevronRight,
-  MoreVertical,
   RefreshCw,
   Library,
 } from "lucide-react";
@@ -304,51 +306,140 @@ function ShapeToggle({ shape, onChange }) {
 */
 
 function DailyPostCard({ item }) {
+  const { isAuthenticated } = useAuth();
+  const isPublishingItem = item?.content_type === "daily";
+  const [stats, setStats] = useState({
+    likes_count: item?.likes_count ?? item?.likes ?? 0,
+    comments_count: item?.comments_count ?? 0,
+    shares_count: item?.shares_count ?? 0,
+    liked: Boolean(item?.liked),
+  });
+  const [sharing, setSharing] = useState(false);
+
+  useEffect(() => {
+    setStats({
+      likes_count: item?.likes_count ?? item?.likes ?? 0,
+      comments_count: item?.comments_count ?? 0,
+      shares_count: item?.shares_count ?? 0,
+      liked: Boolean(item?.liked),
+    });
+  }, [item?.id, item?.likes_count, item?.likes, item?.comments_count, item?.shares_count, item?.liked]);
+
+  useEffect(() => {
+    let active = true;
+    if (!isPublishingItem || !item?.id) return undefined;
+    engagement.summary(item.id)
+      .then((result) => {
+        if (active) setStats((current) => ({ ...current, ...result }));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isPublishingItem, item?.id]);
+
+  const handleLike = async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isAuthenticated || !isPublishingItem) return;
+    try {
+      const result = await engagement.like(item.id);
+      setStats((current) => ({ ...current, ...result }));
+    } catch (error) {
+      console.error("Could not like DailyPost.", error);
+    }
+  };
+
+  const handleShare = async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (sharing) return;
+    setSharing(true);
+    const url = `${window.location.origin}${contentPath(item)}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: item.title || "EnglishNote DailyPost", text: getItemExcerpt(item, 150), url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        window.alert("DailyPost link copied.");
+      }
+      if (isPublishingItem && item?.id) {
+        try {
+          const result = await engagement.share(item.id, "link");
+          setStats((current) => ({ ...current, ...result }));
+        } catch (error) {
+          console.warn("Share count could not be updated.", error);
+        }
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") console.error("Sharing failed.", error);
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const detailUrl = contentPath(item);
+  const image = imageUrl(item);
+  const views = item?.views_count ?? item?.views ?? 0;
+
   return (
-    <Link
-      to={contentPath(item)}
-      className="group block w-[245px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-[0_5px_22px_rgba(18,39,82,.09)] transition hover:-translate-y-1 hover:shadow-lg sm:w-[270px]"
-    >
-      <div className="flex items-center justify-between px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <AuthorAvatar item={item} />
-
+    <article className="group w-[310px] shrink-0 snap-start overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_8px_28px_rgba(18,39,82,.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_38px_rgba(18,39,82,.13)] sm:w-[350px]">
+      <div className="flex items-center justify-between px-4 py-4 sm:px-5">
+        <Link to={detailUrl} className="flex min-w-0 items-center gap-3">
+          <AuthorAvatar item={item} size="h-11 w-11" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-[#18284e]">
-              {authorName(item)}
-            </p>
-
-            <p className="text-[11px] text-slate-400">
-              {dateText(item.published_at || item.created_at)}
-            </p>
+            <p className="truncate text-sm font-bold text-[#18284e]">{authorName(item)}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{dateText(item.published_at || item.created_at)}</p>
           </div>
-        </div>
-
-        <MoreVertical size={17} className="text-slate-400" />
+        </Link>
+        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">DailyPost</span>
       </div>
 
-      {/*<Image item={item} className="h-40 w-full object-cover" />*/}
-
-      <div className="p-4">
-        {/*<h3 className="font-bold text-[#17284d]">
-          {item.title}
-        </h3>*/}
-
-        <p className="mt-1 min-h-10 line-clamp-2 text-sm leading-5 text-slate-500">
-          {getItemExcerpt(item, 95) || "Open this DailyPost to read more."}
-        </p>
-        <Image item={item} className="h-40 w-full object-cover" />
-
-        <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
-          <span className="flex items-center gap-1">
-            <Heart size={14} />
-            {item.likes ?? 0}
-          </span>
-
-          
+      <Link to={detailUrl} className="block">
+        {item.title && (
+          <h3 className="px-4 pb-2 text-base font-extrabold leading-6 text-[#17284d] sm:px-5">{item.title}</h3>
+        )}
+        {getItemExcerpt(item, 240) && (
+          <p className="px-4 pb-3 text-sm leading-6 text-slate-600 sm:px-5">
+            {getItemExcerpt(item, 240)}
+          </p>
+        )}
+        {image ? (
+          <div className="mx-3 overflow-hidden rounded-xl bg-slate-100 sm:mx-4">
+            <div className="relative aspect-[4/5] max-h-[390px] w-full">
+              <img
+                src={image}
+                alt={item.title || "DailyPost image"}
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                onError={(event) => { event.currentTarget.parentElement.style.display = "none"; }}
+              />
+            </div>
+          </div>
+        ) : null}
+        <div className="flex items-center justify-between px-4 py-3 text-xs text-slate-400 sm:px-5">
+          <span>{Number(stats.likes_count || 0).toLocaleString()} likes</span>
+          <span>{Number(stats.comments_count || 0).toLocaleString()} comments</span>
         </div>
+      </Link>
+
+      <div className="mx-4 border-t border-slate-100 sm:mx-5" />
+      <div className="grid grid-cols-4 gap-1 px-3 py-2">
+        <button type="button" onClick={handleLike} disabled={!isPublishingItem || !isAuthenticated}
+          title={!isAuthenticated ? "Log in to like this DailyPost" : "Like"}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 ${stats.liked ? "text-rose-600" : "text-slate-600"}`}>
+          <Heart size={17} className={stats.liked ? "fill-rose-500" : ""} /> Like
+        </button>
+        <Link to={`${detailUrl}#comments`} className="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
+          <MessageCircle size={17} /> Comment
+        </Link>
+        <button type="button" onClick={handleShare} disabled={sharing}
+          className="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60">
+          <Share2 size={17} /> Share
+        </button>
+        <Link to={detailUrl} className="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" title={`${views} views`}>
+          <Eye size={17} /> {Number(views).toLocaleString()}
+        </Link>
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -481,10 +572,10 @@ function ArticleMini({ item }) {
 
         
 
-        <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+        {/*<p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
           <Heart size={12} />
           {item.likes ?? 0}
-        </p>
+        </p>*/}
       </div>
     </Link>
   );
@@ -834,6 +925,7 @@ export default function Homepage() {
                     Short ideas and learning moments from the community.
                   </p>*/}
                 </div>
+                <Link to="/daily-posts" className="shrink-0 rounded-full bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100">See all</Link>
               </div>
 
               {loading ? (
@@ -888,7 +980,7 @@ export default function Homepage() {
                   ))}
                 </div>
               ) : recentPosts.length ? (
-                <div className="flex snap-x gap-3 overflow-x-auto pb-3">
+                <div className="flex snap-x gap-3 overflow-x-auto hide-scrollbar pb-3">
                   {recentPosts.map((post, index) => (
                     <div
                       key={post.id || post.slug || index}

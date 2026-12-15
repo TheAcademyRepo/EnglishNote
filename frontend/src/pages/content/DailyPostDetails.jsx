@@ -7,8 +7,8 @@ import {
     CalendarDays,
     Eye,
     Heart,
+    MessageCircle,
     Share2,
-    StepBack
 } from "lucide-react";
 
 import content from "../../services/content";
@@ -16,6 +16,59 @@ import publishing from "../../services/publishing";
 import engagement from "../../services/engagement";
 import CommentSection from "../../components/content/CommentSection";
 import { useAuth } from "../../context/AuthContext";
+
+
+const API_ORIGIN = (
+    import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api"
+).replace(/\/api\/?$/, "").replace(/\/+$/, "");
+
+const authorImageUrl = (item) => {
+    const author = typeof item?.author === "object" ? item.author : {};
+    const profile = author?.community_profile || author?.profile || item?.author_profile || {};
+    const raw =
+        item?.author_avatar ||
+        item?.author_profile_picture ||
+        item?.author_image ||
+        author?.avatar ||
+        author?.profile_picture ||
+        author?.profile_image ||
+        author?.avatar_url ||
+        profile?.avatar ||
+        profile?.avatar_url ||
+        profile?.profile_picture ||
+        profile?.avatar_url ||
+        "";
+    if (!raw || typeof raw !== "string") return "";
+    if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+    return `${API_ORIGIN}${raw.startsWith("/") ? "" : "/"}${raw}`;
+};
+
+
+const mediaUrl = (raw) => {
+    if (!raw || typeof raw !== "string") return "";
+    if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+    return `${API_ORIGIN}${raw.startsWith("/") ? "" : "/"}${raw}`;
+};
+
+function DailyPostAuthorAvatar({ post, author }) {
+    const [broken, setBroken] = useState(false);
+    const image = authorImageUrl(post);
+    useEffect(() => setBroken(false), [image]);
+    return (
+        <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-100 text-lg font-bold text-blue-800 ring-2 ring-blue-50">
+            {image && !broken ? (
+                <img
+                    src={image}
+                    alt={`${author} profile`}
+                    className="h-full w-full object-cover"
+                    onError={() => setBroken(true)}
+                />
+            ) : (
+                author.slice(0, 1).toUpperCase()
+            )}
+        </div>
+    );
+}
 
 const formatDate = (value) => {
     if (!value) return "Recently published";
@@ -96,6 +149,7 @@ export default function DailyPostDetails() {
                 if (fromPublishing && result?.id) {
                     try {
                         await publishing.recordView(result.id);
+                        if (active) setPost((current) => current ? ({ ...current, views: (Number(current.views) || 0) + 1 }) : current);
                     } catch (viewError) {
                         console.warn("Daily post view could not be recorded.", viewError);
                     }
@@ -124,6 +178,14 @@ export default function DailyPostDetails() {
             active = false;
         };
     }, [slug, source]);
+
+    useEffect(() => {
+        if (loading || !post || window.location.hash !== "#comments") return;
+        const timer = window.setTimeout(() => {
+            document.getElementById("comments")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+        return () => window.clearTimeout(timer);
+    }, [loading, post]);
 
     const updateEngagement = useCallback(async (action) => {
         if (!post || !isPublishingItem || !isAuthenticated) return;
@@ -195,7 +257,7 @@ export default function DailyPostDetails() {
     }
 
     const body = post.body || post.content || "";
-    const image = post.image_url || post.image || post.featured_image || "";
+    const image = mediaUrl(post.image_url || post.image || post.featured_image || "");
     const author = displayAuthor(post);
     const likes = isPublishingItem
         ? (engagementData.likes_count ?? post.likes ?? 0)
@@ -229,9 +291,7 @@ export default function DailyPostDetails() {
 
                         <div className="flex items-center gap-3">
 
-                            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-blue-100 text-lg font-bold text-blue-800">
-                                {author.slice(0, 1).toUpperCase()}
-                            </div>
+                            <DailyPostAuthorAvatar post={post} author={author} />
 
                             <div>
                                 <p className="text-sm font-bold text-slate-800">
@@ -273,14 +333,18 @@ export default function DailyPostDetails() {
                     </div>
 
                     {image && (
-                        <img
-                            src={image}
-                            alt={post.title || "Daily post image"}
-                            className="mt-8  w-full object-cover"
-                            onError={(event) => {
-                                event.currentTarget.style.display = "none";
-                            }}
-                        />
+                        <div className="mt-7 w-full overflow-hidden bg-slate-950 sm:mt-9">
+                            <div className="mx-auto flex max-h-[850px] min-h-[220px] w-full items-center justify-center">
+                                <img
+                                    src={image}
+                                    alt={post.title || "Daily post image"}
+                                    className="max-h-[850px] w-full object-contain"
+                                    onError={(event) => {
+                                        event.currentTarget.parentElement.parentElement.style.display = "none";
+                                    }}
+                                />
+                            </div>
+                        </div>
                     )}
 
                     <div className="p-6 sm:p-10">
@@ -308,6 +372,12 @@ export default function DailyPostDetails() {
                                 <Heart size={16} />
                                 {likes} likes
                             </span>
+                            {isPublishingItem && (
+                                <a href="#comments" className="inline-flex items-center gap-2 hover:text-blue-700">
+                                    <MessageCircle size={16} />
+                                    {engagementData.comments_count ?? 0} comments
+                                </a>
+                            )}
                         </div>
                     </div>
 
@@ -342,6 +412,15 @@ export default function DailyPostDetails() {
                                 <Eye size={26} />
                                 {views}
                             </span>
+                            {isPublishingItem && (
+                                <a
+                                    href="#comments"
+                                    className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                                >
+                                    <MessageCircle size={22} />
+                                    {engagementData.comments_count ?? 0}
+                                </a>
+                            )}
                             <button
                                 type="button"
                                 onClick={handleShare}
@@ -357,7 +436,7 @@ export default function DailyPostDetails() {
                 </article>
 
                 {isPublishingItem && (
-                    <div className="mt-10 rounded-[1.5rem] bg-white p-6 shadow-sm sm:p-8">
+                    <div id="comments" className="mt-10 scroll-mt-24 rounded-[1.5rem] bg-white p-6 shadow-sm sm:p-8">
                         <CommentSection contentId={post.id} />
                     </div>
                 )}

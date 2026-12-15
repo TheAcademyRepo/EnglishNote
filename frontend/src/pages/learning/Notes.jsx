@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import content from "../../services/content";
+import publishing from "../../services/publishing";
 
 const API_ORIGIN = (
     import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api"
@@ -170,9 +171,10 @@ export default function Notes() {
                     throw new Error("Subject not found.");
                 }
 
-                const [topicData, noteData] = await Promise.all([
+                const [topicData, legacyNoteData, publishingNoteData] = await Promise.all([
                     content.getTopics(selectedSubject.id),
                     content.getNotes(),
+                    publishing.publicList({ type: "note" }),
                 ]);
 
                 const topics = asList(topicData);
@@ -185,7 +187,16 @@ export default function Notes() {
                     throw new Error("Topic not found.");
                 }
 
-                const filteredNotes = asList(noteData).filter(
+                const allNotes = [
+                    ...asList(legacyNoteData).map((note) => ({ ...note, source: "legacy" })),
+                    ...asList(publishingNoteData).map((note) => ({
+                        ...note,
+                        content: note.body || note.content || "",
+                        source: "publishing",
+                    })),
+                ];
+
+                const filteredNotes = allNotes.filter(
                     (note) =>
                         String(getTopicId(note)) ===
                         String(selectedTopic.id)

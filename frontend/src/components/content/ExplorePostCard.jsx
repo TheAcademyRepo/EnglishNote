@@ -59,7 +59,13 @@ export default function ExplorePostCard({ item }) {
             <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">{excerpt(item.excerpt || item.content || item.body, 100)}</p>
             <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
                 <div className="flex min-w-0 items-center gap-2">
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e9edff] text-xs font-bold text-[#33458e]">{authorName(item).slice(0, 1).toUpperCase()}</div>
+                    {item.author_avatar ? (
+                        <img src={item.author_avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                    ) : (
+                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e9edff] text-xs font-bold text-[#33458e]">
+                            {authorName(item).slice(0, 1).toUpperCase()}
+                        </div>
+                    )}
                     <span className="truncate">{authorName(item)} · {dateText(item.published_at || item.created_at)}</span>
                 </div>
                 <span className="flex shrink-0 items-center gap-3">

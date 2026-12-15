@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import discovery from "../../services/discovery";
+import ExploreSearchResultCard from "../../components/content/ExploreSearchResultCard";
 
 const PAGE_SIZE = 12;
 
@@ -137,78 +138,6 @@ function SearchIcon({ className = "h-5 w-5" }) {
                 strokeLinecap="round"
             />
         </svg>
-    );
-}
-
-function SearchResultCard({ item }) {
-    const image = getImage(item);
-    const title = item?.title || "Untitled resource";
-    const author = item?.author_display_name || item?.author_username || "EnglishNote";
-    const category = item?.category_name || item?.category?.name || "General";
-    const publishedDate = formatDate(item?.published_at || item?.created_at);
-    const destination = item?.url || (item?.slug ? `/content/${item.slug}` : "#");
-
-    return (
-        <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_18px_rgba(15,35,70,0.04)] transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_18px_40px_rgba(15,35,70,0.10)]">
-            <Link
-                to={destination}
-                aria-label={`Read ${title}`}
-                className="relative block aspect-[16/9] overflow-hidden bg-slate-100"
-            >
-                {image ? (
-                    <img
-                        src={image}
-                        alt={item?.image_alt || title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                    />
-                ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-50 via-slate-50 to-indigo-100">
-                        <span className="text-4xl font-black tracking-tight text-blue-200">
-                            EN
-                        </span>
-                    </div>
-                )}
-
-                <span className="absolute left-4 top-4 rounded-full border border-white/70 bg-white/95 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.13em] text-blue-700 shadow-sm backdrop-blur">
-                    {getContentType(item)}
-                </span>
-            </Link>
-
-            <div className="flex flex-1 flex-col p-5 sm:p-6">
-                <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-500">
-                    <span className="truncate">{category}</span>
-                    {publishedDate && (
-                        <>
-                            <span className="h-1 w-1 shrink-0 rounded-full bg-slate-300" />
-                            <time className="shrink-0">{publishedDate}</time>
-                        </>
-                    )}
-                </div>
-
-                <h2 className="text-lg font-bold leading-snug tracking-tight text-slate-900 transition group-hover:text-blue-700 sm:text-xl">
-                    <Link to={destination}>{title}</Link>
-                </h2>
-
-                <p className="mt-3 flex-1 text-sm leading-7 text-slate-600">
-                    {getExcerpt(item, 155)}
-                </p>
-
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                    <span className="min-w-0 truncate text-xs font-medium text-slate-500">
-                        By <span className="font-semibold text-slate-700">{author}</span>
-                    </span>
-
-                    <Link
-                        to={destination}
-                        className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-blue-700 transition hover:gap-2.5"
-                    >
-                        Read article
-                        <span aria-hidden="true">→</span>
-                    </Link>
-                </div>
-            </div>
-        </article>
     );
 }
 
@@ -454,16 +383,17 @@ export default function SearchResults() {
             </section>
 
             <div className="mx-auto max-w-7xl px-5 py-8 sm:px-7 lg:py-10">
-                <div className="grid gap-8 lg:grid-cols-[270px_minmax(0,1fr)]">
-                    <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-6">
+                <div className="space-y-6">
+                    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_28px_rgba(15,35,70,0.05)] sm:p-5">
                         <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">
-                                    Search tools
-                                </p>
-                                <h2 className="mt-1 text-lg font-bold text-slate-900">
-                                    Refine results
-                                </h2>
+                            <div className="flex items-center gap-3">
+                                <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                                    <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true"><path d="M4 7h16M7 12h10m-7 5h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                                </span>
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Search filters</p>
+                                    <h2 className="mt-0.5 text-lg font-bold text-slate-900">Refine your results</h2>
+                                </div>
                             </div>
 
                             <button
@@ -475,7 +405,7 @@ export default function SearchResults() {
                             </button>
                         </div>
 
-                        <div className="mt-6 space-y-5">
+                        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                             <FilterSelect
                                 label="Content type"
                                 value={contentType}
@@ -522,7 +452,7 @@ export default function SearchResults() {
                                 placeholder="Choose order"
                             />
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-1 xl:col-span-2">
                                 <label className="block">
                                     <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                                         From
@@ -549,6 +479,23 @@ export default function SearchResults() {
                             </div>
                         </div>
 
+                        {hasActiveFilters && (
+                            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+                                <span className="mr-1 text-xs font-semibold text-slate-500">Active filters</span>
+                                {[
+                                    contentType && `Type: ${filters.content_types.find((item) => item.value === contentType)?.label || contentType}`,
+                                    category && `Category: ${filters.categories.find((item) => item.slug === category)?.name || category}`,
+                                    topic && `Topic: ${filters.topics.find((item) => item.slug === topic)?.name || topic}`,
+                                    author && `Author: ${author}`,
+                                    ordering !== "newest" && `Sort: ${ordering.replaceAll("_", " ")}`,
+                                    dateFrom && `From: ${dateFrom}`,
+                                    dateTo && `To: ${dateTo}`,
+                                ].filter(Boolean).map((label) => (
+                                    <span key={label} className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">{label}</span>
+                                ))}
+                            </div>
+                        )}
+
                         {filtersError && (
                             <p className="mt-4 text-xs leading-5 text-amber-700">
                                 {filtersError}
@@ -564,7 +511,7 @@ export default function SearchResults() {
                                 Clear all filters
                             </button>
                         )}
-                    </aside>
+                    </section>
 
                     <section className="min-w-0">
                         <div className="mb-6 flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
@@ -632,7 +579,7 @@ export default function SearchResults() {
                             <>
                                 <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                                     {results.map((item) => (
-                                        <SearchResultCard
+                                        <ExploreSearchResultCard
                                             key={item.id || item.slug}
                                             item={item}
                                         />

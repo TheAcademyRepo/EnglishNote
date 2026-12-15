@@ -16,6 +16,7 @@ import {
     Lock,
     LogOut,
     Compass,
+    Newspaper,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -144,6 +145,18 @@ export default function Navigator() {
                                     >
                                         <BookOpen size={21} />
                                         Explore Content
+                                    </Link>
+                                </li>
+
+                                {/* DailyPosts feed */}
+                                <li>
+                                    <Link
+                                        to="/daily-posts"
+                                        onClick={closeMenu}
+                                        className="flex items-center gap-4 hover:text-blue-300"
+                                    >
+                                        <Newspaper size={21} />
+                                        DailyPosts
                                     </Link>
                                 </li>
 

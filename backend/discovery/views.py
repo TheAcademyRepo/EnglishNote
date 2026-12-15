@@ -86,7 +86,8 @@ def public_content_queryset():
     ).select_related(
         "author",
         "category",
-        "topic"
+        "topic",
+        "topic__subject",
     )
 
 
@@ -507,7 +508,8 @@ class DiscoveryFiltersView(APIView):
         # ---------------------------------------------
 
         topics = Topic.objects.filter(
-            publishing_items__in=public_content
+            Q(publishing_items__in=public_content)
+            | Q(notes__isnull=False)
         ).distinct().values(
             "id",
             "name",
@@ -519,14 +521,21 @@ class DiscoveryFiltersView(APIView):
         # AUTHORS
         # ---------------------------------------------
 
-        authors = (
-            public_content
-            .values(
-                "author_id",
-                "author__username"
-            )
-            .distinct()
-            .order_by("author__username")
+        author_names = set(
+            public_content.exclude(author__isnull=True)
+            .values_list("author__username", flat=True)
+        )
+        author_names.update(
+            Post.objects.exclude(author__isnull=True)
+            .values_list("author__username", flat=True)
+        )
+        author_names.update(
+            Note.objects.exclude(author__isnull=True)
+            .values_list("author__username", flat=True)
+        )
+        author_names.update(
+            Dailypost.objects.exclude(author__isnull=True)
+            .values_list("author__username", flat=True)
         )
 
         return Response({
@@ -535,32 +544,22 @@ class DiscoveryFiltersView(APIView):
 
                 {
                     "value": "blog",
-                    "label": "Blogs"
+                    "label": "Articles"
                 },
 
                 {
                     "value": "post",
-                    "label": "Posts"
+                    "label": "Educational Posts"
+                },
+
+                {
+                    "value": "note",
+                    "label": "Learning Notes"
                 },
 
                 {
                     "value": "daily",
                     "label": "Daily Posts"
-                },
-
-                {
-                    "value": "legacy_post",
-                    "label": "Classic Posts"
-                },
-
-                {
-                    "value": "legacy_note",
-                    "label": "Learning Notes"
-                },
-
-                {
-                    "value": "legacy_daily",
-                    "label": "Classic Daily Posts"
                 },
 
             ],
@@ -570,14 +569,12 @@ class DiscoveryFiltersView(APIView):
             "topics": list(topics),
 
             "authors": [
-
                 {
-                    "id": item["author_id"],
-                    "username": item["author__username"],
+                    "username": username,
+                    "label": username.replace("_", " ").replace(".", " "),
                 }
-
-                for item in authors
-
+                for username in sorted(author_names, key=str.lower)
+                if username
             ],
 
             "ordering": [
@@ -743,7 +740,9 @@ class UnifiedDiscoveryView(APIView):
         # NEW PUBLISHING CONTENT
         # =============================================
 
-        new_content = public_content_queryset()
+        new_content = public_content_queryset().annotate(
+            likes_total=Count("likes", distinct=True)
+        )
 
         if content_type in ["blog", "post", "note", "daily"]:
 
@@ -864,11 +863,18 @@ class UnifiedDiscoveryView(APIView):
                     if item.topic else None
                 ),
 
+                "topic_id": item.topic_id,
+                "topic_slug": item.topic.slug if item.topic else None,
+                "subject_slug": (
+                    item.topic.subject.slug
+                    if item.topic and item.topic.subject else None
+                ),
+
                 "url": f"/content/{item.slug}",
 
                 "views": item.views,
 
-                "likes": 0,
+                "likes": item.likes_total,
 
                 "created_at": item.created_at,
 
@@ -910,13 +916,18 @@ class UnifiedDiscoveryView(APIView):
                 category__slug=category
             )
 
+        if parsed_from:
+            posts = posts.filter(created_at__date__gte=parsed_from)
+
+        if parsed_to:
+            posts = posts.filter(created_at__date__lte=parsed_to)
+
         if topic:
 
             posts = posts.none()
 
-        if author and author.lower() != "englishnote":
-
-            posts = posts.none()
+        if author:
+            posts = posts.filter(author__username__iexact=author)
 
         for item in posts:
 
@@ -1007,9 +1018,14 @@ class UnifiedDiscoveryView(APIView):
                 topic__slug=topic
             )
 
-        if author and author.lower() != "englishnote":
+        if parsed_from:
+            notes = notes.filter(created_at__date__gte=parsed_from)
 
-            notes = notes.none()
+        if parsed_to:
+            notes = notes.filter(created_at__date__lte=parsed_to)
+
+        if author:
+            notes = notes.filter(author__username__iexact=author)
 
         for item in notes:
 
@@ -1049,6 +1065,9 @@ class UnifiedDiscoveryView(APIView):
                 ),
 
                 "topic_name": item.topic.name,
+                "topic_id": item.topic_id,
+                "topic_slug": item.topic.slug,
+                "subject_slug": subject_slug,
 
                 "url": (
                     f"/notes/{subject_slug}/"
@@ -1096,9 +1115,14 @@ class UnifiedDiscoveryView(APIView):
 
             daily_posts = daily_posts.none()
 
-        if author and author.lower() != "englishnote":
+        if parsed_from:
+            daily_posts = daily_posts.filter(created_at__date__gte=parsed_from)
 
-            daily_posts = daily_posts.none()
+        if parsed_to:
+            daily_posts = daily_posts.filter(created_at__date__lte=parsed_to)
+
+        if author:
+            daily_posts = daily_posts.filter(author__username__iexact=author)
 
         for item in daily_posts:
 

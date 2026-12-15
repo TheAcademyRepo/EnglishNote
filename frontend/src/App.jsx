@@ -21,6 +21,7 @@ import ContentDetails from "./pages/content/ContentDetails";
 import SearchResults from "./pages/content/SearchResults";
 import BlogDetails from "./pages/content/BlogDetails";
 import DailyPostDetails from "./pages/content/DailyPostDetails";
+import DailyPosts from "./pages/content/DailyPosts";
 
 import Subjects from "./pages/learning/Subjects";
 import Topics from "./pages/learning/Topics";
@@ -77,6 +78,7 @@ export default function App() {
                 <Route path="/content/:slug" element={<ContentDetails />} />
                 <Route path="/search" element={<SearchResults />} />
                 <Route path="/posts/:slug" element={<BlogDetails />} />
+                <Route path="/daily-posts" element={<DailyPosts />} />
                 <Route path="/daily-posts/:slug" element={<DailyPostDetails />} />
 
                 <Route path="/notes" element={<Subjects />} />

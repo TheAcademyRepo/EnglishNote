@@ -150,7 +150,7 @@ export default function ExploreCategories() {
                 <div className="sticky top-0 z-20 -mx-4 bg-white text-slate-700 bg-[#f5f7fc]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
                     <div className="mx-auto flex max-w-7xl items-center gap-2">
                         <button type="button" onClick={() => showCategory(-1)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${activeIndex === -1 ? "bg-blue-900 text-white" : "bg-white text-slate-700 hover:bg-blue-50"}`}>All Categories</button>
-                        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto scrollbar-hide" aria-label="Post categories">
+                        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto hide-scrollbar scrollbar-hide" aria-label="Post categories">
                             {categories.map((category, index) => (
                                 <button key={category.id ?? category.slug} ref={(node) => { tabRefs.current[index] = node; }} type="button" onClick={() => showCategory(index)} aria-pressed={activeIndex === index} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${activeIndex === index ? "bg-blue-900 text-white" : "bg-white text-slate-700 hover:bg-blue-50"}`}>
                                     {category.name}
