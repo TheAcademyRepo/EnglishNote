@@ -6,7 +6,7 @@ from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.exceptions import PermissionDenied, NotFound
+from rest_framework.exceptions import PermissionDenied, NotFound, ValidationError
 
 from app.roles import UserRole
 from app.role_permissions import get_user_role
@@ -77,6 +77,7 @@ class ContentListCreateView(generics.ListCreateAPIView):
         if role not in [
             UserRole.CONTRIBUTOR,
             UserRole.AUTHOR,
+            UserRole.EDITOR,
             UserRole.ADMINISTRATOR,
             UserRole.SUPER_ADMINISTRATOR,
         ]:

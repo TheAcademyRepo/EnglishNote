@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from rest_framework.test import APIClient
 
-from app.models import Category
+from app.models import Category, Topic
 from app.role_models import RoleAssignment
 from app.roles import UserRole
 
@@ -48,6 +48,7 @@ class PublishingTests(TestCase):
             name="Programming",
             slug="programming",
         )
+        self.topic = Topic.objects.create(name="Django Basics")
 
         self.content = ContentItem.objects.create(
             content_type=ContentItem.ContentType.BLOG,
@@ -114,6 +115,7 @@ class PublishingTests(TestCase):
                 "content_type": "blog",
                 "title": "Draft article",
                 "body": "This article should remain private until published.",
+                "category": self.category.id,
                 "save_as_draft": True,
             },
             format="json",
@@ -132,6 +134,7 @@ class PublishingTests(TestCase):
                 "content_type": "blog",
                 "title": "Published article",
                 "body": "This article should be published immediately.",
+                "category": self.category.id,
             },
             format="json",
         )
@@ -139,6 +142,79 @@ class PublishingTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["status"], ContentItem.Status.PUBLISHED)
         self.assertIsNotNone(response.data["published_at"])
+
+
+    def test_author_can_create_a_learning_note_for_a_topic(self):
+        self.client.force_authenticate(user=self.author)
+
+        response = self.client.post(
+            "/api/publishing/manage/",
+            {
+                "content_type": "note",
+                "title": "Introduction to Django Models",
+                "body": "A learning note about Django models.",
+                "topic": self.topic.id,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["content_type"], "note")
+        self.assertEqual(response.data["topic"], self.topic.id)
+        self.assertEqual(response.data["status"], ContentItem.Status.PUBLISHED)
+
+    def test_editor_can_create_a_learning_note_as_a_draft(self):
+        editor = User.objects.create_user(
+            username="editor",
+            email="editor@example.com",
+            password="StrongPass123!",
+            email_verified=True,
+        )
+        RoleAssignment.objects.update_or_create(
+            user=editor,
+            defaults={"role": UserRole.EDITOR},
+        )
+        self.client.force_authenticate(user=editor)
+
+        response = self.client.post(
+            "/api/publishing/manage/",
+            {
+                "content_type": "note",
+                "title": "Editor Learning Note",
+                "body": "An editor-created learning note.",
+                "topic": self.topic.id,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], ContentItem.Status.DRAFT)
+
+    def test_editor_cannot_create_an_educational_post(self):
+        editor = User.objects.create_user(
+            username="editor-post-blocked",
+            email="editor-post-blocked@example.com",
+            password="StrongPass123!",
+            email_verified=True,
+        )
+        RoleAssignment.objects.update_or_create(
+            user=editor,
+            defaults={"role": UserRole.EDITOR},
+        )
+        self.client.force_authenticate(user=editor)
+
+        response = self.client.post(
+            "/api/publishing/manage/",
+            {
+                "content_type": "post",
+                "title": "Not allowed",
+                "body": "Editors should not create educational posts.",
+                "category": self.category.id,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_view_counter_records_one_timestamped_event_per_session(self):
         first = self.client.post(f"/api/publishing/{self.content.id}/view/")

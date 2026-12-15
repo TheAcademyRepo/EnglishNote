@@ -955,7 +955,7 @@ export default function AuthorDashboard() {
                   title: "Note",
                   description: "A structured learning note for a topic",
                   icon: FileText,
-                  to: "/create-note",
+                  to: "/dashboard/notes/create",
                 },
                 {
                   title: "Daily post",

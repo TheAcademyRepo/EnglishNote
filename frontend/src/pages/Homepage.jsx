@@ -327,16 +327,17 @@ function DailyPostCard({ item }) {
         <MoreVertical size={17} className="text-slate-400" />
       </div>
 
-      <Image item={item} className="h-40 w-full" />
+      {/*<Image item={item} className="h-40 w-full object-cover" />*/}
 
       <div className="p-4">
-        <h3 className="font-bold text-[#17284d]">
+        {/*<h3 className="font-bold text-[#17284d]">
           {item.title}
-        </h3>
+        </h3>*/}
 
         <p className="mt-1 min-h-10 line-clamp-2 text-sm leading-5 text-slate-500">
           {getItemExcerpt(item, 95) || "Open this DailyPost to read more."}
         </p>
+        <Image item={item} className="h-40 w-full object-cover" />
 
         <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
           <span className="flex items-center gap-1">
@@ -374,9 +375,9 @@ function RecentPostCard({ item }) {
           {item.title}
         </h3>
 
-        <p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-500">
+        {/*<p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-500">
           {getItemExcerpt(item, 85) || "Open this article to read more."}
-        </p>
+        </p>*/}
 
         <div className="mt-2 flex min-w-0 items-center gap-1.5">
           <AuthorAvatar item={item} size="h-5 w-5" />
@@ -412,7 +413,7 @@ function ArticleFeature({ item }) {
           {item.title}
         </h3>
 
-        <p className="mt-2 min-h-10 line-clamp-2 text-sm leading-5 text-slate-500">
+        <p className="mt-2 min-h-10 line-clamp-1 text-sm leading-5 text-slate-500">
           {getItemExcerpt(item, 100) || "Open this article to read more."}
         </p>
 
@@ -467,7 +468,7 @@ function ArticleMini({ item }) {
           {item.title}
         </h4>
 
-        <p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-500">
+        <p className="mt-1 line-clamp-1 text-xs leading-4 text-slate-500">
           {getItemExcerpt(item, 90) || "Open this article to read more."}
         </p>
 

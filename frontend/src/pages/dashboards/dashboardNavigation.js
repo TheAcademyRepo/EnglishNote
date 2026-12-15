@@ -150,6 +150,12 @@ export function getDashboardNavigation(role) {
                         "/dashboard/daily-posts/create",
                         PlusCircle
                     ),
+
+                    link(
+                        "Create Note",
+                        "/dashboard/notes/create",
+                        PlusCircle
+                    ),
                 ]),
 
                 group("Learning Structure", [
@@ -224,6 +230,12 @@ export function getDashboardNavigation(role) {
                         "/dashboard/topics/create",
                         PlusCircle
                     ),
+
+                    link(
+                        "Create Note",
+                        "/dashboard/notes/create",
+                        PlusCircle
+                    ),
                 ]),
 
                 group("Discover", [
@@ -296,6 +308,12 @@ export function getDashboardNavigation(role) {
                     link(
                         "Create Daily Post",
                         "/dashboard/daily-posts/create",
+                        PlusCircle
+                    ),
+
+                    link(
+                        "Create Note",
+                        "/dashboard/notes/create",
                         PlusCircle
                     ),
 
@@ -383,6 +401,12 @@ export function getDashboardNavigation(role) {
                     link(
                         "Create Daily Post",
                         "/dashboard/daily-posts/create",
+                        PlusCircle
+                    ),
+
+                    link(
+                        "Create Note",
+                        "/dashboard/notes/create",
                         PlusCircle
                     ),
 

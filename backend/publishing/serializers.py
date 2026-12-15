@@ -6,7 +6,10 @@ from .models import ContentItem, ContentReview, ContentVersion
 
 class ContentItemSerializer(serializers.ModelSerializer):
 
-    save_as_draft = serializers.BooleanField(write_only=True, required=False)
+    save_as_draft = serializers.BooleanField(
+        write_only=True,
+        required=False
+    )
 
     author_username = serializers.CharField(
         source="author.username",
@@ -24,7 +27,6 @@ class ContentItemSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-
         model = ContentItem
 
         fields = [
@@ -36,6 +38,12 @@ class ContentItemSerializer(serializers.ModelSerializer):
             "excerpt",
             "seo_title",
             "seo_description",
+            "focus_keyword",
+            "canonical_url",
+            "og_title",
+            "og_description",
+            "no_index",
+            "no_follow",
             "body",
             "image",
             "author",
@@ -56,7 +64,6 @@ class ContentItemSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "id",
-            "slug",
             "author",
             "status",
             "review_notes",
@@ -66,6 +73,41 @@ class ContentItemSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        content_type = attrs.get(
+            "content_type",
+            getattr(self.instance, "content_type", None)
+        )
+
+        category = attrs.get(
+            "category",
+            getattr(self.instance, "category", None)
+        )
+
+        topic = attrs.get(
+            "topic",
+            getattr(self.instance, "topic", None)
+        )
+
+        if content_type in [
+            ContentItem.ContentType.BLOG,
+            ContentItem.ContentType.POST,
+        ]:
+            if not category:
+                raise serializers.ValidationError({
+                    "category": "A category is required."
+                })
+
+        if content_type == ContentItem.ContentType.NOTE:
+            if not topic:
+                raise serializers.ValidationError({
+                    "topic": "A topic is required."
+                })
+
+        return attrs
 
     def validate_content_type(self, value):
 
@@ -78,33 +120,42 @@ class ContentItemSerializer(serializers.ModelSerializer):
 
         role = get_user_role(request.user)
 
-        if value == ContentItem.ContentType.DAILY:
-
-            if role not in [
-                "author",
-                "administrator",
-                "super_administrator",
-            ]:
-
-                raise PermissionDenied(
-                    "You are not permitted to create daily posts."
-                )
-
-        if value in [
-            ContentItem.ContentType.BLOG,
-            ContentItem.ContentType.POST,
-        ]:
-
-            if role not in [
+        permissions = {
+            ContentItem.ContentType.BLOG: [
                 "contributor",
                 "author",
                 "administrator",
                 "super_administrator",
-            ]:
+            ],
 
-                raise PermissionDenied(
-                    "You are not permitted to create this content."
-                )
+            ContentItem.ContentType.POST: [
+                "contributor",
+                "author",
+                "administrator",
+                "super_administrator",
+            ],
+
+            ContentItem.ContentType.NOTE: [
+                "contributor",
+                "author",
+                "editor",
+                "administrator",
+                "super_administrator",
+            ],
+
+            ContentItem.ContentType.DAILY: [
+                "author",
+                "administrator",
+                "super_administrator",
+            ],
+        }
+
+        allowed_roles = permissions.get(value, [])
+
+        if role not in allowed_roles:
+            raise PermissionDenied(
+                "You are not permitted to create this content."
+            )
 
         return value
 
@@ -117,7 +168,6 @@ class ContentReviewSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-
         model = ContentReview
 
         fields = [
@@ -145,7 +195,6 @@ class ContentVersionSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-
         model = ContentVersion
 
         fields = [

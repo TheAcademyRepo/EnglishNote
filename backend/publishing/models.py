@@ -11,6 +11,7 @@ class ContentItem(models.Model):
     class ContentType(models.TextChoices):
         BLOG = "blog", "Blog Article"
         POST = "post", "Educational Post"
+        NOTE = "note", "Learning Note"
         DAILY = "daily", "Daily Post"
 
     class Status(models.TextChoices):
@@ -60,6 +61,13 @@ class ContentItem(models.Model):
         blank=True,
         help_text="Optional search-engine description.",
     )
+
+    focus_keyword = models.CharField(max_length=160, blank=True)
+    canonical_url = models.URLField(max_length=500, blank=True)
+    og_title = models.CharField(max_length=255, blank=True)
+    og_description = models.CharField(max_length=320, blank=True)
+    no_index = models.BooleanField(default=False)
+    no_follow = models.BooleanField(default=False)
 
     body = models.TextField()
 

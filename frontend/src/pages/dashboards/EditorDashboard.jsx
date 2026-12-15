@@ -69,9 +69,9 @@ const managementLinks = [
         icon: Layers,
     },
     {
-        title: "Create Lesson",
-        description: "Prepare educational learning materials.",
-        path: "/dashboard/notes/create/",
+        title: "Create Note",
+        description: "Create a structured learning note for a topic.",
+        path: "/dashboard/notes/create",
         icon: FileText,
     },
 ];

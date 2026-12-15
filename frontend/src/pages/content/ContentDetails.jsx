@@ -75,6 +75,16 @@ export default function ContentDetails() {
                     return;
                 }
 
+                // New publishing Educational Posts use the established BlogDetails
+                // reading experience, while legacy posts continue to work there too.
+                if (data.content_type === "post") {
+                    navigate(
+                        `/posts/${encodeURIComponent(data.slug || slug)}?source=publishing`,
+                        { replace: true }
+                    );
+                    return;
+                }
+
                 setItem(data);
 
                 // Record the view separately.

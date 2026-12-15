@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
     useParams,
     Link,
+    useSearchParams,
 } from "react-router-dom";
 
 import {
@@ -18,10 +19,13 @@ import {
 import DOMPurify from "dompurify";
 
 import content from "../../services/content";
+import publishing from "../../services/publishing";
+import engagement from "../../services/engagement";
 
 import { useAuth } from "../../context/AuthContext";
 
-import CommentSection from "../../components/content/LegacyCommentSection";
+import LegacyCommentSection from "../../components/content/LegacyCommentSection";
+import CommentSection from "../../components/content/CommentSection";
 
 
 // =============================================
@@ -139,6 +143,8 @@ function AuthorAvatar({ src, name }) {
 export default function BlogDetails() {
 
     const { slug } = useParams();
+    const [searchParams] = useSearchParams();
+    const isPublishingContent = searchParams.get("source") === "publishing";
 
     const { user, isAuthenticated } = useAuth();
 
@@ -183,43 +189,62 @@ export default function BlogDetails() {
 
             try {
 
-                const data = await content.getPost(slug);
+                if (isPublishingContent) {
+                    const data = await publishing.publicDetail(slug);
+                    if (!active) return;
 
-                if (!active) return;
+                    // Adapt the new ContentItem API to this established BlogDetails UI.
+                    const normalized = {
+                        ...data,
+                        content: data.body || data.content || "",
+                        author_username: data.author_username || data.author?.username,
+                    };
+                    setPost(normalized);
+                    setLikes(data.likes_count ?? data.likes ?? 0);
+                    setViews(data.views || 0);
 
-                setPost(data);
-
-                setLikes(data.likes || 0);
-
-                setViews(data.views || 0);
-
-                setLiked(Boolean(data.is_liked));
-
-                setBookmarked(Boolean(data.is_bookmarked));
-
-
-                // =================================
-                // RECORD ARTICLE VIEW
-                // =================================
-
-                // Record a view each time the article page is opened or refreshed.
-                // The ref only prevents duplicate calls from React StrictMode's
-                // development effect replay during this same component mount.
-                if (!viewRecordedRef.current && typeof content.recordPostView === "function") {
-                    viewRecordedRef.current = true;
+                    if (!viewRecordedRef.current) {
+                        viewRecordedRef.current = true;
+                        try {
+                            const response = await publishing.recordView(data.id);
+                            if (!active) return;
+                            if (response?.views !== undefined) setViews(response.views);
+                        } catch (viewError) {
+                            viewRecordedRef.current = false;
+                            console.error("Unable to record article view:", viewError);
+                        }
+                    }
 
                     try {
-                        const response = await content.recordPostView(slug);
-
+                        const summary = await engagement.summary(data.id);
                         if (!active) return;
+                        setLikes(summary.likes_count ?? summary.likes ?? data.likes_count ?? 0);
+                        setLiked(Boolean(summary.liked ?? summary.is_liked));
+                        setBookmarked(Boolean(summary.bookmarked ?? summary.is_bookmarked));
+                    } catch (summaryError) {
+                        console.error("Unable to load article engagement:", summaryError);
+                    }
+                } else {
+                    const data = await content.getPost(slug);
+                    if (!active) return;
 
-                        if (response?.views !== undefined) {
-                            setViews(response.views);
+                    setPost(data);
+                    setLikes(data.likes || 0);
+                    setViews(data.views || 0);
+                    setLiked(Boolean(data.is_liked));
+                    setBookmarked(Boolean(data.is_bookmarked));
+
+                    // Record legacy article views through the legacy endpoint.
+                    if (!viewRecordedRef.current && typeof content.recordPostView === "function") {
+                        viewRecordedRef.current = true;
+                        try {
+                            const response = await content.recordPostView(slug);
+                            if (!active) return;
+                            if (response?.views !== undefined) setViews(response.views);
+                        } catch (viewError) {
+                            viewRecordedRef.current = false;
+                            console.error("Unable to record article view:", viewError);
                         }
-                    } catch (viewError) {
-                        // Allow a retry if the request failed.
-                        viewRecordedRef.current = false;
-                        console.error("Unable to record article view:", viewError);
                     }
                 }
 
@@ -250,7 +275,7 @@ export default function BlogDetails() {
 
         };
 
-    }, [slug]);
+    }, [slug, isPublishingContent]);
 
 
     // =============================================
@@ -267,7 +292,9 @@ export default function BlogDetails() {
 
             try {
 
-                const response = await content.getPosts();
+                const response = isPublishingContent
+                    ? await publishing.publicList({ type: "post" })
+                    : await content.getPosts();
 
                 const rows = Array.isArray(response)
                     ? response
@@ -332,7 +359,7 @@ export default function BlogDetails() {
 
         };
 
-    }, [post?.slug]);
+    }, [post?.slug, isPublishingContent]);
 
 
     // =============================================
@@ -351,11 +378,12 @@ export default function BlogDetails() {
 
         try {
 
-            const response = await content.likePost(slug);
+            const response = isPublishingContent
+                ? await engagement.like(post.id)
+                : await content.likePost(slug);
 
-            setLiked(response.liked);
-
-            setLikes(response.likes);
+            setLiked(response.liked ?? response.is_liked ?? false);
+            setLikes(response.likes ?? response.likes_count ?? 0);
 
         } catch (err) {
 
@@ -389,9 +417,11 @@ export default function BlogDetails() {
 
         try {
 
-            const response = await content.bookmarkPost(slug);
+            const response = isPublishingContent
+                ? await engagement.bookmark(post.id)
+                : await content.bookmarkPost(slug);
 
-            setBookmarked(response.bookmarked);
+            setBookmarked(Boolean(response.bookmarked));
 
         } catch (err) {
 
@@ -527,7 +557,7 @@ export default function BlogDetails() {
     const author = getAuthor(post);
 
     const safeContent = DOMPurify.sanitize(
-        post.content || ""
+        post.content || post.body || ""
     );
 
 
@@ -690,7 +720,7 @@ export default function BlogDetails() {
 
                         <Clock3 size={17} />
 
-                        {getReadingTime(post.content)} min read
+                        {getReadingTime(post.content || post.body)} min read
 
                     </span>
 
@@ -768,10 +798,14 @@ export default function BlogDetails() {
 
                 {/* COMMENTS */}
 
-                <CommentSection
-                    slug={post.slug}
-                    user={user}
-                />
+                {isPublishingContent ? (
+                    <CommentSection contentId={post.id} />
+                ) : (
+                    <LegacyCommentSection
+                        slug={post.slug}
+                        user={user}
+                    />
+                )}
 
 
                 {/* RELATED ARTICLES */}
@@ -799,7 +833,9 @@ export default function BlogDetails() {
 
                                 <Link
                                     key={item.id || item.slug}
-                                    to={`/posts/${item.slug}`}
+                                    to={isPublishingContent
+                                        ? `/posts/${item.slug}?source=publishing`
+                                        : `/posts/${item.slug}`}
                                     className="group flex min-h-40 overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
                                 >
 

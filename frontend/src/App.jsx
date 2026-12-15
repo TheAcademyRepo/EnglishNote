@@ -33,6 +33,7 @@ import CreateContent from "./pages/content/CreateContent";
 import EditContent from "./pages/content/EditContent";
 import CreateArticle from "./pages/dashboards/creation/CreateArticle";
 import CreatePost from "./pages/dashboards/creation/CreatePost";
+import CreateNote from "./pages/dashboards/creation/CreateNote";
 import CreateDailyPost from "./pages/dashboards/creation/CreateDailyPost";
 
 import DashboardRouter from "./pages/dashboards/DashboardRouter";
@@ -92,6 +93,9 @@ export default function App() {
                     <Route path="/create-article" element={<CreateArticle />} />
                     <Route path="/profile/edit" element={<EditProfilePage />} />
                     <Route path="/create-post" element={<CreatePost />} />
+                    <Route path="/dashboard/notes/create" element={<CreateNote />} />
+                    <Route path="/dashboard/notes/create/" element={<CreateNote />} />
+                    <Route path="/create-note" element={<CreateNote />} />
                     <Route path="/create-daily-post" element={<CreateDailyPost />} />
                     <Route path="/edit-content/:slug" element={<EditContent />} />
 
