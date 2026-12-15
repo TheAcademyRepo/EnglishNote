@@ -313,6 +313,10 @@ class AuthorStatisticsView(APIView):
                     content_type="post"
                 ).count(),
 
+                "notes": published.filter(
+                    content_type="note"
+                ).count(),
+
                 "daily_posts": published.filter(
                     content_type="daily"
                 ).count(),

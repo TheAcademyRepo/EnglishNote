@@ -745,14 +745,13 @@ class UnifiedDiscoveryView(APIView):
 
         new_content = public_content_queryset()
 
-        if content_type in ["blog", "post", "daily"]:
+        if content_type in ["blog", "post", "note", "daily"]:
 
             new_content = new_content.filter(
                 content_type=content_type
             )
 
         elif content_type in [
-            "note",
             "legacy_post",
             "legacy_note",
             "legacy_daily",
