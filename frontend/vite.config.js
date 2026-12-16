@@ -10,8 +10,9 @@ export default defineConfig({
   ],
 
   preview: {
-    allowedHosts: [
-      'vivacious-vibrancy-production-b15ca623.up.railway.app'
-    ]
+    preview: {
+  allowedHosts: ['englishnote.com.ng'],
+},
   }
 })
+
