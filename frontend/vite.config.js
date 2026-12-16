@@ -10,9 +10,6 @@ export default defineConfig({
   ],
 
   preview: {
-    preview: {
-  allowedHosts: ['englishnote.com.ng'],
-},
-  }
+    allowedHosts: ['englishnote.com.ng'],
+  },
 })
-
