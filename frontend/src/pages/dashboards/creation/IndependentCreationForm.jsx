@@ -26,7 +26,7 @@ export default function IndependentCreationForm({ kind }) {
   const role = String(user?.role || "").toLowerCase();
   const nav = useMemo(() => getDashboardNavigation(role), [role]);
   const [form, setForm] = useState(empty); const [image, setImage] = useState(null);
-  const [options, setOptions] = useState([]); const [subjects, setSubjects] = useState([]); const [loadingOptions, setLoadingOptions] = useState(Boolean(config.taxonomy));
+  const [options, setOptions] = useState([]); const [subjects, setSubjects] = useState([]); const [topicSearch, setTopicSearch] = useState(""); const [loadingOptions, setLoadingOptions] = useState(Boolean(config.taxonomy));
   const [saving, setSaving] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [seoOpen, setSeoOpen] = useState(false);
   const allowed = config.roles.includes(role);
   useEffect(() => { if (!config.taxonomy) return; let active = true; const endpoint = config.taxonomy === "category" ? "/categories/" : "/topics/"; const requests = config.taxonomy === "topic" ? [api.get("/subjects/")] : []; requests.push(api.get(endpoint)); Promise.all(requests).then((responses) => { if (!active) return; if (config.taxonomy === "topic") { setSubjects(unwrap(responses[0].data)); setOptions(unwrap(responses[1].data)); } else setOptions(unwrap(responses[0].data)); }).catch(() => { if (active) setError(`Unable to load ${config.taxonomy} options.`); }).finally(() => { if (active) setLoadingOptions(false); }); return () => { active = false; }; }, [config.taxonomy]);

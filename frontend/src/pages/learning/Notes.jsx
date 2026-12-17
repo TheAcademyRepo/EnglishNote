@@ -311,7 +311,7 @@ export default function Notes() {
 
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
 
-                {/* BREADCRUMB */}
+                {/* BREADCRUMB 
 
                 <div className="mb-7 flex flex-wrap items-center gap-2 text-sm text-slate-400">
 
@@ -337,7 +337,7 @@ export default function Notes() {
                         {topic?.name || topic?.title}
                     </span>
 
-                </div>
+                </div>*/}
 
                 {/* BACK BUTTON */}
 

@@ -264,7 +264,7 @@ export default function NoteDetails() {
 
             <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
 
-                {/* BREADCRUMB */}
+                {/* BREADCRUMB 
 
                 <div className="mb-7 flex flex-wrap items-center gap-2 text-xs text-slate-400 sm:text-sm">
 
@@ -296,7 +296,7 @@ export default function NoteDetails() {
                         {note.title}
                     </span>
 
-                </div>
+                </div>*/}
 
                 {/* BACK BUTTON */}
 

@@ -404,8 +404,8 @@ function CategoryFeaturedCard({ item, category }) {
 
       <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-8 lg:p-9">
         <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-white/90">
-          <span className="rounded-full bg-white/20 px-3 py-1.5 backdrop-blur-sm">Featured</span>
-          <span className="truncate">{category}</span>
+          {/*<span className="rounded-full bg-white/20 px-3 py-1.5 backdrop-blur-sm">Featured</span>*/}
+          <span className="truncate rounded-full bg-white/20 px-3 py-1.5 backdrop-blur-sm">{category}</span>
         </div>
 
         <div className="flex items-end justify-between gap-4">
@@ -804,6 +804,7 @@ export default function Homepage() {
             {/* LATEST ARTICLE FROM EACH CATEGORY */}
 
             <section className="mb-10">
+              {/* 
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[.16em] text-[#5367a4]">Explore what matters</p>
@@ -813,7 +814,7 @@ export default function Homepage() {
                 <Link to="/explore/categories" className="shrink-0 rounded-full bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100">
                   All categories
                 </Link>
-              </div>
+              </div>*/}
 
               {loading ? (
                 <div className="flex gap-4 overflow-hidden">
