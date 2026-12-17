@@ -205,11 +205,20 @@ class ContentDetailView(generics.RetrieveUpdateDestroyAPIView):
                 edited_by=self.request.user,
             )
 
-        serializer.save(
-            status=ContentItem.Status.DRAFT,
-            published_at=None,
-            reviewer=None,
-        )
+        # Editing your own published work should not silently unpublish it.
+        # Keep its publication state; draft/revision content keeps its current state.
+        if content.status == ContentItem.Status.PUBLISHED and content.author_id == self.request.user.id:
+            serializer.save(
+                status=ContentItem.Status.PUBLISHED,
+                published_at=content.published_at or timezone.now(),
+                reviewer=content.reviewer,
+            )
+        else:
+            serializer.save(
+                status=content.status,
+                published_at=content.published_at,
+                reviewer=content.reviewer,
+            )
 
     def perform_destroy(self, instance):
 

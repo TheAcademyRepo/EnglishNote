@@ -63,6 +63,7 @@ export default function EditContent() {
                     body: item.body || "",
                     category: item.category || "",
                     topic: item.topic || "",
+                    tags: (item.tag_names || []).join(", "),
                 });
 
                 setCategories(filters.categories || []);
@@ -101,9 +102,9 @@ export default function EditContent() {
         setError("");
         setMessage("");
 
-        if (!content.title.trim() || !content.body.trim()) {
+        if ((content.content_type !== "daily" && !content.title.trim()) || !content.body.trim()) {
 
-            setError("Title and main content are required.");
+            setError(content.content_type === "daily" ? "Write some content before saving." : "Title and main content are required.");
 
             return;
         }
@@ -116,11 +117,9 @@ export default function EditContent() {
 
             Object.entries(content).forEach(([key, value]) => {
 
-                if (
-                    value !== null &&
-                    value !== undefined &&
-                    value !== ""
-                ) {
+                if (key === "tags") {
+                    String(value || "").split(",").map(tag => tag.trim().replace(/^#/, "")).filter(Boolean).forEach(tag => payload.append("tags", tag));
+                } else if (value !== null && value !== undefined && value !== "") {
                     payload.append(key, value);
                 }
 
@@ -135,7 +134,7 @@ export default function EditContent() {
             const updated = await publishing.update(slug, payload);
 
             setMessage(
-                "Your changes have been saved as a draft."
+                updated.status === "published" ? "Your changes have been saved and the published content remains live." : "Your changes have been saved."
             );
 
             setContent(previous => ({
@@ -226,22 +225,15 @@ export default function EditContent() {
 
                 </div>
 
-                <div>
-
-                    <label className="mb-2 block font-semibold">
-                        Title
-                    </label>
-
-                    <input
-                        name="title"
-                        value={content.title}
-                        onChange={handleChange}
-                        maxLength={255}
-                        required
-                        className="w-full rounded-lg border p-3"
-                    />
-
-                </div>
+                {content.content_type !== "daily" && <div>
+                    <label className="mb-2 block font-semibold">Title</label>
+                    <input name="title" value={content.title} onChange={handleChange} maxLength={255} required className="w-full rounded-lg border p-3"/>
+                </div>}
+                {content.content_type === "post" && <div>
+                    <label className="mb-2 block font-semibold">Tags / hashtags</label>
+                    <input name="tags" value={content.tags || ""} onChange={handleChange} placeholder="jamb, mathematics, study-tips" className="w-full rounded-lg border p-3"/>
+                    <p className="mt-1 text-xs text-slate-500">Separate tags with commas.</p>
+                </div>}
 
                 <div>
 

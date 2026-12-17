@@ -145,8 +145,7 @@ function DailyPostCard({ item }) {
       </div>
 
       <div className="px-4 pb-3 sm:px-5">
-        {item.title && <Link to={detailPath(item)} className="block text-lg font-extrabold leading-6 text-slate-900 hover:text-blue-700 sm:text-xl">{item.title}</Link>}
-        {text && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600 sm:text-[15px]">{text.length > 520 ? `${text.slice(0, 520).trim()}…` : text}</p>}
+        {text && <p className="whitespace-pre-line text-sm leading-7 text-slate-700 sm:text-[15px]">{text.length > 520 ? `${text.slice(0, 520).trim()}…` : text}</p>}
       </div>
 
       {media ? (

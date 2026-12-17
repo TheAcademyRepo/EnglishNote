@@ -86,6 +86,7 @@ export default function TaxonomyManagementPage({ kind }) {
     const [search, setSearch] = useState("");
 
     const [editing, setEditing] = useState(null);
+    const [image, setImage] = useState(null);
 
     const [form, setForm] = useState({
         name: "",
@@ -153,6 +154,7 @@ export default function TaxonomyManagementPage({ kind }) {
 
     const startEditing = (item) => {
         setEditing(item);
+        setImage(null);
 
         setForm({
             name: item.name || "",
@@ -166,6 +168,7 @@ export default function TaxonomyManagementPage({ kind }) {
 
     const cancelEditing = () => {
         setEditing(null);
+        setImage(null);
 
         setForm({
             name: "",
@@ -196,13 +199,10 @@ export default function TaxonomyManagementPage({ kind }) {
             return;
         }
 
-        const payload = {
-            [config.field]: fieldValue,
-        };
-
-        if (kind === "topic") {
-            payload.subject = Number(form.subject);
-        }
+        const payload = new FormData();
+        payload.append(config.field, fieldValue);
+        if (kind === "topic") payload.append("subject", String(Number(form.subject)));
+        if (image) payload.append("image", image);
 
         setSaving(true);
         setError("");
@@ -457,6 +457,12 @@ export default function TaxonomyManagementPage({ kind }) {
                                             </select>
                                         </div>
                                     )}
+
+                                    <div>
+                                        <label className="mb-2 block text-sm font-semibold">Image (optional)</label>
+                                        {editing.image && <img src={editing.image} alt="Current taxonomy" className="mb-2 h-20 w-32 rounded-lg object-cover"/>}
+                                        <input type="file" accept="image/*" onChange={event => setImage(event.target.files?.[0] || null)} className="block w-full text-sm text-slate-600"/>
+                                    </div>
 
                                     <div className="flex gap-3">
                                         <button

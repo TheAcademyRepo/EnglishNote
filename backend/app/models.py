@@ -18,6 +18,7 @@ class User(AbstractUser):
 class Subject (models.Model):
     title = models.CharField (max_length=1000, unique=True)
     slug = models.CharField(max_length=1000, unique=True, blank=True)
+    image = models.ImageField(upload_to="subjects/", blank=True, null=True)
 
 
     def save(self, *args, **kwargs):
@@ -32,6 +33,7 @@ class Subject (models.Model):
 class Topic (models.Model):
     name = models.CharField (max_length=1000, unique=True)
     slug = models.CharField(max_length=1000, unique=True, blank=True)
+    image = models.ImageField(upload_to="topics/", blank=True, null=True)
     subject = models.ForeignKey(
       Subject,
     on_delete=models.CASCADE,
@@ -58,6 +60,8 @@ class Category(models.Model):
         max_length=1000,
         unique=True
     )
+
+    image = models.ImageField(upload_to="categories/", blank=True, null=True)
 
     slug = models.SlugField(
         max_length=1000,
@@ -340,7 +344,7 @@ class NoteReadingHistory(models.Model):
 
 class Dailypost (models.Model):
 
-    title = models.CharField(max_length=15)
+    title = models.CharField(max_length=255, blank=True, default="")
     slug = models.SlugField(unique=True)
     content = CKEditor5Field("Content", config_name="default")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -360,11 +364,13 @@ class Dailypost (models.Model):
     )
     def save(self, *args, **kwargs):
         if not self.slug:
-          self.slug = slugify(self.title)
+          from django.utils import timezone
+          base = slugify(self.title) or f"daily-post-{timezone.now().strftime('%Y%m%d%H%M%S%f')}"
+          self.slug = base
         super().save(*args, **kwargs)
 
     def __str__(self):
-      return self.title
+      return self.title or "Daily Post"
 
 class Comment(models.Model):
 

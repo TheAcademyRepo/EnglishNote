@@ -42,6 +42,7 @@ class SubjectSerializer(serializers.ModelSerializer):
             "title",
             "slug",
             "topics_count",
+            "image",
         ]
 
         read_only_fields = [
@@ -81,6 +82,7 @@ class TopicSerializer(serializers.ModelSerializer):
             "slug",
             "subject",
             "subject_name",
+            "image",
         ]
 
         read_only_fields = [
@@ -112,6 +114,7 @@ class CategorySerializer(serializers.ModelSerializer):
             "name",
             "slug",
             "posts_count",
+            "image",
         ]
 
         read_only_fields = [

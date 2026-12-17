@@ -6,6 +6,22 @@ from django.utils.text import slugify
 from django.utils import timezone
 
 
+class ContentTag(models.Model):
+    name = models.CharField(max_length=60, unique=True)
+    slug = models.SlugField(max_length=80, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)[:80]
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
 class ContentItem(models.Model):
 
     class ContentType(models.TextChoices):
@@ -36,7 +52,9 @@ class ContentItem(models.Model):
     )
 
     title = models.CharField(
-        max_length=255
+        max_length=255,
+        blank=True,
+        default="",
     )
 
     slug = models.SlugField(
@@ -70,6 +88,8 @@ class ContentItem(models.Model):
     no_follow = models.BooleanField(default=False)
 
     body = models.TextField()
+
+    tags = models.ManyToManyField(ContentTag, blank=True, related_name="content_items")
 
     image = models.ImageField(
         upload_to="publishing/",
@@ -156,7 +176,7 @@ class ContentItem(models.Model):
 
         if not self.slug:
 
-            base_slug = slugify(self.title) or "content"
+            base_slug = slugify(self.title) or f"daily-post-{timezone.now().strftime('%Y%m%d%H%M%S%f')}"
 
             slug = base_slug
             counter = 1

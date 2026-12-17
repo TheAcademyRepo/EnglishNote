@@ -485,7 +485,7 @@ export default function NoteDetails() {
                                 prose-table:block
                                 prose-table:overflow-x-auto
                                 prose-pre:overflow-x-auto
-                            "
+                             en-content-rendered"
                             dangerouslySetInnerHTML={{
                                 __html: cleanContent,
                             }}

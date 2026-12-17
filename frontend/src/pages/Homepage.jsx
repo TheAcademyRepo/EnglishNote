@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import engagement from "../services/engagement";
-import { useAuth } from "../context/AuthContext";
 
 import {
   BookOpen,
   Heart,
-  MessageCircle,
-  Share2,
   Eye,
   Search,
   Grid2X2,
@@ -301,150 +297,6 @@ function ShapeToggle({ shape, onChange }) {
 
 /*
 |--------------------------------------------------------------------------
-| DailyPost card
-|--------------------------------------------------------------------------
-*/
-
-function DailyPostCard({ item }) {
-  const { isAuthenticated } = useAuth();
-  const isPublishingItem = item?.content_type === "daily";
-  const [stats, setStats] = useState({
-    likes_count: item?.likes_count ?? item?.likes ?? 0,
-    comments_count: item?.comments_count ?? 0,
-    shares_count: item?.shares_count ?? 0,
-    liked: Boolean(item?.liked),
-  });
-  const [sharing, setSharing] = useState(false);
-
-  useEffect(() => {
-    setStats({
-      likes_count: item?.likes_count ?? item?.likes ?? 0,
-      comments_count: item?.comments_count ?? 0,
-      shares_count: item?.shares_count ?? 0,
-      liked: Boolean(item?.liked),
-    });
-  }, [item?.id, item?.likes_count, item?.likes, item?.comments_count, item?.shares_count, item?.liked]);
-
-  useEffect(() => {
-    let active = true;
-    if (!isPublishingItem || !item?.id) return undefined;
-    engagement.summary(item.id)
-      .then((result) => {
-        if (active) setStats((current) => ({ ...current, ...result }));
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [isPublishingItem, item?.id]);
-
-  const handleLike = async (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!isAuthenticated || !isPublishingItem) return;
-    try {
-      const result = await engagement.like(item.id);
-      setStats((current) => ({ ...current, ...result }));
-    } catch (error) {
-      console.error("Could not like DailyPost.", error);
-    }
-  };
-
-  const handleShare = async (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (sharing) return;
-    setSharing(true);
-    const url = `${window.location.origin}${contentPath(item)}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: item.title || "EnglishNote DailyPost", text: getItemExcerpt(item, 150), url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        window.alert("DailyPost link copied.");
-      }
-      if (isPublishingItem && item?.id) {
-        try {
-          const result = await engagement.share(item.id, "link");
-          setStats((current) => ({ ...current, ...result }));
-        } catch (error) {
-          console.warn("Share count could not be updated.", error);
-        }
-      }
-    } catch (error) {
-      if (error?.name !== "AbortError") console.error("Sharing failed.", error);
-    } finally {
-      setSharing(false);
-    }
-  };
-
-  const detailUrl = contentPath(item);
-  const image = imageUrl(item);
-  const views = item?.views_count ?? item?.views ?? 0;
-
-  return (
-    <article className="group w-[310px] shrink-0 snap-start overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_8px_28px_rgba(18,39,82,.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_38px_rgba(18,39,82,.13)] sm:w-[350px]">
-      <div className="flex items-center justify-between px-4 py-4 sm:px-5">
-        <Link to={detailUrl} className="flex min-w-0 items-center gap-3">
-          <AuthorAvatar item={item} size="h-11 w-11" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-[#18284e]">{authorName(item)}</p>
-            <p className="mt-0.5 text-xs text-slate-400">{dateText(item.published_at || item.created_at)}</p>
-          </div>
-        </Link>
-        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">DailyPost</span>
-      </div>
-
-      <Link to={detailUrl} className="block">
-        {item.title && (
-          <h3 className="px-4 pb-2 text-base font-extrabold leading-6 text-[#17284d] sm:px-5">{item.title}</h3>
-        )}
-        {getItemExcerpt(item, 240) && (
-          <p className="px-4 pb-3 text-sm leading-6 text-slate-600 sm:px-5">
-            {getItemExcerpt(item, 240)}
-          </p>
-        )}
-        {image ? (
-          <div className="mx-3 overflow-hidden rounded-xl bg-slate-100 sm:mx-4">
-            <div className="relative aspect-[4/5] max-h-[390px] w-full">
-              <img
-                src={image}
-                alt={item.title || "DailyPost image"}
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
-                onError={(event) => { event.currentTarget.parentElement.style.display = "none"; }}
-              />
-            </div>
-          </div>
-        ) : null}
-        <div className="flex items-center justify-between px-4 py-3 text-xs text-slate-400 sm:px-5">
-          <span>{Number(stats.likes_count || 0).toLocaleString()} likes</span>
-          <span>{Number(stats.comments_count || 0).toLocaleString()} comments</span>
-        </div>
-      </Link>
-
-      <div className="mx-4 border-t border-slate-100 sm:mx-5" />
-      <div className="grid grid-cols-4 gap-1 px-3 py-2">
-        <button type="button" onClick={handleLike} disabled={!isPublishingItem || !isAuthenticated}
-          title={!isAuthenticated ? "Log in to like this DailyPost" : "Like"}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 ${stats.liked ? "text-rose-600" : "text-slate-600"}`}>
-          <Heart size={17} className={stats.liked ? "fill-rose-500" : ""} /> Like
-        </button>
-        <Link to={`${detailUrl}#comments`} className="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
-          <MessageCircle size={17} /> Comment
-        </Link>
-        <button type="button" onClick={handleShare} disabled={sharing}
-          className="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60">
-          <Share2 size={17} /> Share
-        </button>
-        <Link to={detailUrl} className="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50" title={`${views} views`}>
-          <Eye size={17} /> {Number(views).toLocaleString()}
-        </Link>
-      </div>
-    </article>
-  );
-}
-
-/*
-|--------------------------------------------------------------------------
 | Recent blog post card
 |--------------------------------------------------------------------------
 */
@@ -527,6 +379,53 @@ function ArticleFeature({ item }) {
               <Eye size={13} />
               {item.views ?? 0}
             </span>
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/*
+|--------------------------------------------------------------------------
+| Featured category article — editorial image-led layout
+|--------------------------------------------------------------------------
+*/
+
+function CategoryFeaturedCard({ item, category }) {
+  return (
+    <Link
+      to={contentPath(item)}
+      className="group relative block h-[330px] w-[min(88vw,760px)] shrink-0 overflow-hidden rounded-[22px] bg-[#17284d] shadow-[0_8px_30px_rgba(18,39,82,.14)] sm:h-[390px] sm:w-[min(78vw,860px)] lg:h-[420px]"
+      aria-label={`Featured ${category} article: ${item.title}`}
+    >
+      <Image item={item} className="absolute inset-0 h-full w-full bg-[#24365f]" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#07142f]/90 via-[#07142f]/35 to-transparent" />
+
+      <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-8 lg:p-9">
+        <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-white/90">
+          <span className="rounded-full bg-white/20 px-3 py-1.5 backdrop-blur-sm">Featured</span>
+          <span className="truncate">{category}</span>
+        </div>
+
+        <div className="flex items-end justify-between gap-4">
+          <div className="min-w-0 max-w-[650px]">
+            <h3 className="line-clamp-2 text-2xl font-extrabold leading-tight tracking-[-.02em] text-white sm:text-3xl lg:text-[38px]">
+              {item.title}
+            </h3>
+            <p className="mt-3 line-clamp-2 max-w-2xl text-xs leading-5 text-white/85 sm:text-sm">
+              {getItemExcerpt(item, 190) || "Read the latest article from this category on EnglishNote."}
+            </p>
+            <div className="mt-4 flex items-center gap-2 text-xs text-white/80">
+              <AuthorAvatar item={item} size="h-7 w-7" />
+              <span className="truncate">{authorName(item)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{dateText(item.published_at || item.created_at)}</span>
+            </div>
+          </div>
+
+          <span className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/65 text-white transition group-hover:translate-x-1 group-hover:bg-white group-hover:text-[#17284d] sm:h-14 sm:w-14" aria-hidden="true">
+            <ChevronRight size={27} />
           </span>
         </div>
       </div>
@@ -643,7 +542,6 @@ export default function Homepage() {
   });
 
   const [posts, setPosts] = useState([]);
-  const [dailyPosts, setDailyPosts] = useState([]);
   const [subjects, setSubjects] = useState([]);
 
   const [subjectSearch, setSubjectSearch] = useState("");
@@ -695,14 +593,6 @@ export default function Homepage() {
       const allContent = asList(responses[0].value.data);
 
       /*
-       * New daily content + old daily posts.
-       */
-
-      const daily = allContent.filter((item) =>
-        ["daily", "legacy_daily"].includes(item.content_type)
-      );
-
-      /*
        * New blogs, new posts and old legacy posts.
        */
 
@@ -710,7 +600,6 @@ export default function Homepage() {
         ["blog", "post", "legacy_post"].includes(item.content_type)
       );
 
-      setDailyPosts(daily);
       setPosts(articles);
     }
 
@@ -912,45 +801,37 @@ export default function Homepage() {
 
         {tab === "home" ? (
           <>
-            {/* DAILY POSTS */}
+            {/* LATEST ARTICLE FROM EACH CATEGORY */}
 
-            <section className="mb-9">
-              <div className="mb-4 flex items-center justify-between">
+            <section className="mb-10">
+              <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold sm:text-2xl">
-                    DailyPosts
-                  </h2>
-
-                  {/*<p className="mt-1 text-sm text-slate-500">
-                    Short ideas and learning moments from the community.
-                  </p>*/}
+                  <p className="text-[11px] font-bold uppercase tracking-[.16em] text-[#5367a4]">Explore what matters</p>
+                  <h2 className="mt-1 text-xl font-extrabold sm:text-2xl">Latest from each category</h2>
+                  <p className="mt-1 text-sm text-slate-500">A featured recent article from every category.</p>
                 </div>
-                <Link to="/daily-posts" className="shrink-0 rounded-full bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100">See all</Link>
+                <Link to="/explore/categories" className="shrink-0 rounded-full bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100">
+                  All categories
+                </Link>
               </div>
 
               {loading ? (
                 <div className="flex gap-4 overflow-hidden">
-                  {[1, 2, 3].map((number) => (
-                    <div
-                      key={number}
-                      className="h-80 w-[260px] shrink-0 animate-pulse rounded-2xl bg-white"
-                    />
+                  {[1, 2].map((number) => (
+                    <div key={number} className="h-[330px] w-[min(88vw,760px)] shrink-0 animate-pulse rounded-[22px] bg-white sm:h-[390px]" />
                   ))}
                 </div>
-              ) : dailyPosts.length ? (
-                <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
-                  {dailyPosts.map((item, index) => (
-                    <div
-                      className="snap-start"
-                      key={item.id || item.slug || index}
-                    >
-                      <DailyPostCard item={item} />
+              ) : grouped.length ? (
+                <div className="hide-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
+                  {grouped.map((group, index) => (
+                    <div className="snap-start" key={`${group.name}-${index}`}>
+                      <CategoryFeaturedCard item={group.posts[0]} category={group.name} />
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="rounded-2xl bg-white p-7 text-sm text-slate-500">
-                  No DailyPosts have been published yet.
+                  Recent published articles will appear here as categories receive content.
                 </div>
               )}
             </section>
@@ -1002,7 +883,7 @@ export default function Homepage() {
             <section>
               <div className="mb-5">
                 <h2 className="text-xl font-extrabold sm:text-2xl">
-                  Explore category
+                  More articles by category
                 </h2>
 
                 {/*<p className="mt-1 text-sm text-slate-500">

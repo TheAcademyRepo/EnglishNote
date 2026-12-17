@@ -212,8 +212,8 @@ export default function DailyPostDetails() {
         try {
             if (navigator.share) {
                 await navigator.share({
-                    title: post.title,
-                    text: post.excerpt || post.title,
+                    title: "EnglishNote community post",
+                    text: post.excerpt || post.body || post.content || "A post from the EnglishNote community",
                     url: window.location.href,
                 });
             } else {

@@ -403,7 +403,7 @@ export default function ContentDetails() {
 
             <article
 
-                className="prose prose-lg max-w-none"
+                className="prose prose-lg max-w-none en-content-rendered"
 
                 dangerouslySetInnerHTML={{
 
@@ -414,6 +414,7 @@ export default function ContentDetails() {
                 }}
 
             />
+            {item.tag_names?.length > 0 && <div className="mt-6 flex flex-wrap gap-2">{item.tag_names.map(tag => <span key={tag} className="rounded-full bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700">#{tag}</span>)}</div>}
 
 
             {/* ENGAGEMENT */}
